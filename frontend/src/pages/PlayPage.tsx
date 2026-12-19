@@ -205,8 +205,12 @@ export function PlayPage() {
     };
   }, [startGame]);
 
-  const canPlayerAct =
-    phase === 'playing' && !over && !thinking && promotion === null && (config.mode === 'local' || snap.turn === playerColor);
+  // Whether a move can be executed right now. Unlike `canPlayerAct`, this does
+  // not depend on the promotion dialog: the picker closes it and immediately
+  // requests the promotion move within the same render.
+  const canMoveNow =
+    phase === 'playing' && !over && !thinking && (config.mode === 'local' || snap.turn === playerColor);
+  const canPlayerAct = canMoveNow && promotion === null;
 
   /* ------------------------------ Bot turn ------------------------------ */
   useEffect(() => {
@@ -359,7 +363,7 @@ export function PlayPage() {
   /* ------------------------------- Moves -------------------------------- */
   const requestMove = useCallback(
     (from: Square, to: Square, promo?: 'q' | 'r' | 'b' | 'n'): boolean => {
-      if (!canPlayerAct) return false;
+      if (!canMoveNow) return false;
       const chess = chessRef.current;
       const piece = chess.get(from);
       if (!piece) return false;
@@ -396,7 +400,7 @@ export function PlayPage() {
       haptic(10);
       return true;
     },
-    [canPlayerAct, triggerIllegal, addIncrement, haptic],
+    [canMoveNow, triggerIllegal, addIncrement, haptic],
   );
 
   const handleSquareClick = useCallback(
