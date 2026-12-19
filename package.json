@@ -1,0 +1,16 @@
+{
+  "name": "chessyfy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chessyfy — современная шахматная платформа: игра с ботом, 50 000+ задач, обучение дебютам и тактике.",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "test": "npm --prefix frontend run test",
+    "validate:content": "npm --prefix frontend run validate:content",
+    "server:dev": "npm --prefix server run dev",
+    "server:start": "npm --prefix server run start",
+    "install:all": "npm --prefix frontend install && npm --prefix server install"
+  }
+}

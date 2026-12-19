@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cache/
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+frontend/.vite/
+server/data/leaderboard.runtime.json
+server/data/*.tmp
+playwright-report/
+test-results/
+screenshots/
