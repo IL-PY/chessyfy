@@ -1,4 +1,66 @@
-import type { BotLevel, BotLevelConfig, BotProfile, TimeControl } from '../types';
+import type { BotLevel, BotLevelConfig, BotProfile, BotTuning, TimeControl } from '../types';
+
+/** Slider limits for the detailed opponent setup. */
+export const BOT_TUNING_LIMITS = {
+  depth: { min: 1, max: 5, step: 1 },
+  timeMs: { min: 100, max: 3000, step: 10 },
+  aggression: { min: 0, max: 1, step: 0.01 },
+  blunderChance: { min: 0, max: 0.5, step: 0.01 },
+  randomness: { min: 0, max: 1, step: 0.01 },
+} as const;
+
+export interface BotTuningInput {
+  playCustomBot: boolean;
+  playLevel: BotLevel;
+  playProfile: string;
+  botDepth: number;
+  botThinkMs: number;
+  botRandomness: number;
+  botBlunder: number;
+  botAggression: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Engine parameters of a preset level combined with a character profile. */
+export function presetTuning(levelId: BotLevel, profileId: string): BotTuning {
+  const level = getBotLevel(levelId);
+  const profile = getBotProfile(profileId);
+  return {
+    depth: level.depth,
+    timeMs: level.timeMs,
+    randomness: Math.min(0.9, level.randomness + profile.noise * 0.25),
+    blunderChance: level.blunderChance,
+    aggression: profile.aggression,
+  };
+}
+
+/** Resolves the effective engine parameters from the current settings. */
+export function resolveBotTuning(input: BotTuningInput): BotTuning {
+  if (!input.playCustomBot) return presetTuning(input.playLevel, input.playProfile);
+  return {
+    depth: clamp(Math.round(input.botDepth), BOT_TUNING_LIMITS.depth.min, BOT_TUNING_LIMITS.depth.max),
+    timeMs: clamp(Math.round(input.botThinkMs), BOT_TUNING_LIMITS.timeMs.min, BOT_TUNING_LIMITS.timeMs.max),
+    randomness: clamp(input.botRandomness, 0, 1),
+    blunderChance: clamp(input.botBlunder, 0, 0.5),
+    aggression: clamp(input.botAggression, 0, 1),
+  };
+}
+
+/** Rough Elo estimate shown next to the custom sliders. */
+export function estimateBotElo(tuning: BotTuning): number {
+  const depthBase = [0, 950, 1350, 1700, 2000, 2300];
+  const base = depthBase[clamp(Math.round(tuning.depth), 1, 5)];
+  const elo =
+    base -
+    tuning.blunderChance * 600 -
+    tuning.randomness * 250 +
+    (tuning.aggression - 0.5) * 40 -
+    Math.max(0, tuning.timeMs - 1500) * 0.02;
+  return clamp(Math.round(elo / 25) * 25, 400, 2400);
+}
 
 export const BOT_LEVELS: BotLevelConfig[] = [
   {

@@ -5,6 +5,7 @@ import { useThemeSync } from './hooks/useThemeSync';
 import { warmUpBot } from './lib/botClient';
 import { sound } from './lib/sound';
 import { CustomizePage } from './pages/CustomizePage';
+import { GamePage } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
 import { LearnPage } from './pages/LearnPage';
 import { OpeningPage } from './pages/OpeningPage';
@@ -31,6 +32,7 @@ export default function App() {
       <Route element={<AppShell effectiveMode={effectiveMode} />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/play" element={<PlayPage />} />
+        <Route path="/game" element={<GamePage />} />
         <Route path="/puzzles" element={<PuzzlesPage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/learn/openings/:id" element={<OpeningPage />} />

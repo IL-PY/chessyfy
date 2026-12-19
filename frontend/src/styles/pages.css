@@ -1144,33 +1144,222 @@ html[data-mode='light'] .stats-card__icon--rose {
 
 /* ================================== PLAY ================================== */
 
-.play-layout {
+/* Board-only view: centered on screen, nothing below the board. */
+.page--play {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.play-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.play-stage__inner {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 680px, max(240px, calc(100dvh - var(--top-bar-h) - 160px)));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1023px) {
+  .page--play {
+    padding-top: 8px;
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+.play-stage .board-with-eval {
+  width: 100%;
+}
+
+.play-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.play-hud__side {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 26%, transparent);
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.play-hud__side--right {
+  flex-direction: row-reverse;
+}
+
+.play-hud__side.is-active {
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 48%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+
+.play-hud__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  line-height: 1;
+  flex-shrink: 0;
+  border: 1.5px solid transparent;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, var(--md-sys-color-surface-container-high));
+  color: var(--md-sys-color-on-surface);
+}
+
+.play-hud__avatar.is-black {
+  background: #221f2e;
+  color: #f5f0ff;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.play-hud__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.play-hud__side--right .play-hud__meta {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.play-hud__meta strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.play-hud__meta span {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.play-hud__side.is-thinking .play-hud__meta span {
+  color: var(--md-sys-color-tertiary);
+  animation: pulseText 1.4s ease-in-out infinite;
+}
+
+.play-hud__clock {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 10px;
+  min-width: 64px;
+  text-align: center;
+  border-radius: 11px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 55%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.play-hud__clock.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.play-hud__clock.is-low {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+  animation: clockPulse 1s ease-in-out infinite;
+}
+
+.play-hud__clock.is-unlimited {
+  font-size: 20px;
+  line-height: 1;
+  min-width: 44px;
+  padding: 5px 8px;
+  opacity: 0.9;
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 38%, transparent);
+}
+
+.play-hud__status {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 28%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.play-hud__status.is-check {
+  color: var(--md-sys-color-error);
+  border-color: color-mix(in srgb, var(--md-sys-color-error) 45%, transparent);
+}
+
+.play-hud__status.is-over {
+  color: var(--md-sys-color-primary);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+}
+
+/* Game hub ("Партия"): move list, clocks, actions and opponent details. */
+.game-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
   gap: clamp(18px, 2.4vw, 32px);
   align-items: start;
-  max-width: 1220px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
-.play-board-col {
-  --eval-offset: 38px;
+.game-main {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 680px;
+  gap: 14px;
   min-width: 0;
-  justify-self: center;
 }
 
-.play-board-col.no-eval {
-  --eval-offset: 0px;
+.game-players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.play-board-col > .player-card,
-.play-board-col > .board-action-bar {
-  margin-left: var(--eval-offset);
+.game-players .player-card {
+  min-width: 0;
 }
 
 .player-card {
@@ -1575,6 +1764,142 @@ html[data-mode='light'] .player-card__adv {
   padding: 0 9px;
 }
 
+.opponent-card__tuning {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 14px 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent);
+}
+
+.opponent-card__tuning .setup-label {
+  margin: 0;
+}
+
+/* --------------------------- Tuning meters ------------------------------- */
+
+.tuning-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tuning-meter {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.tuning-meter__label {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tuning-meter__track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  overflow: hidden;
+}
+
+.tuning-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--md-sys-color-primary), var(--md-sys-color-tertiary));
+  transition: width 0.25s ease;
+}
+
+.tuning-meter__value {
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface);
+}
+
+.opponent-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-high));
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+}
+
+.opponent-preview__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.opponent-preview__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.opponent-preview__text .section-kicker {
+  margin-bottom: 2px;
+}
+
+.opponent-preview__text strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.opponent-preview__text > span:last-child {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.opponent-preview__elo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--md-sys-color-tertiary) 18%, transparent);
+  color: var(--md-sys-color-tertiary);
+}
+
+.opponent-preview__elo em {
+  font-style: normal;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.opponent-preview__elo span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.setup-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 26%, transparent);
+}
+
 .tips-card {
   display: flex;
   align-items: flex-start;
@@ -1907,7 +2232,7 @@ html[data-mode='light'] .tips-card__icon {
 /* ------------------------------ Play responsive --------------------------- */
 
 @media (max-width: 1050px) {
-  .play-layout {
+  .game-layout {
     grid-template-columns: 1fr;
   }
 
@@ -1917,17 +2242,9 @@ html[data-mode='light'] .tips-card__icon {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-
-  .moves-card {
-    grid-column: span 2;
-  }
 }
 
 @media (max-width: 760px) {
-  .play-board-col {
-    --eval-offset: 26px;
-  }
-
   .board-with-eval {
     grid-template-columns: 18px minmax(0, 1fr);
     gap: 8px;
@@ -1969,10 +2286,6 @@ html[data-mode='light'] .tips-card__icon {
     grid-template-columns: 1fr;
   }
 
-  .moves-card {
-    grid-column: span 1;
-  }
-
   .move-list {
     height: 190px;
   }
@@ -1980,6 +2293,53 @@ html[data-mode='light'] .tips-card__icon {
   .setup-levels,
   .setup-bots {
     grid-template-columns: 1fr;
+  }
+
+  .floating-result {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 620px) {
+  .game-players {
+    grid-template-columns: 1fr;
+  }
+
+  .play-hud {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .play-hud__status {
+    display: none;
+  }
+
+  .play-hud__side {
+    gap: 7px;
+    padding: 5px 6px;
+    border-radius: 14px;
+  }
+
+  .play-hud__avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    font-size: 17px;
+  }
+
+  .play-hud__meta span {
+    display: none;
+  }
+
+  .play-hud__clock {
+    font-size: 14px;
+    min-width: 54px;
+    padding: 5px 7px;
+    border-radius: 10px;
+  }
+
+  .play-hud__clock.is-unlimited {
+    font-size: 17px;
+    min-width: 38px;
   }
 }
 
@@ -1998,6 +2358,16 @@ html[data-mode='light'] .tips-card__icon {
 
   .game-over__details {
     grid-template-columns: 1fr;
+  }
+
+  .tuning-meter {
+    grid-template-columns: 96px minmax(0, 1fr) 48px;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .setup-sliders {
+    padding: 12px;
   }
 }
 

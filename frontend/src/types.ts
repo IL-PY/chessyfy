@@ -104,6 +104,20 @@ export interface BotProfile {
 
 export type BotLevel = 'novice' | 'amateur' | 'club' | 'master';
 
+/** Runtime parameters that drive the chess engine for one game. */
+export interface BotTuning {
+  /** Maximum search depth (1..5). */
+  depth: number;
+  /** Time budget per move in milliseconds. */
+  timeMs: number;
+  /** Randomness injected into move choice, 0..1. */
+  randomness: number;
+  /** Probability of a deliberate blunder, 0..0.5. */
+  blunderChance: number;
+  /** Extra material greed, 0..1. */
+  aggression: number;
+}
+
 export interface BotLevelConfig {
   id: BotLevel;
   name: string;

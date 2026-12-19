@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
+import { createPortal } from 'react-dom';
 import { getBoardTheme } from '../data/boardThemes';
 import { getPieceSet } from '../data/pieceSets';
 import { displayToSquare, getCheckSquare, squareToDisplay } from '../lib/chess-utils';
@@ -209,6 +210,9 @@ export function Board({
     pointerId: number;
     startX: number;
     startY: number;
+    /** Grab point relative to the piece centre, so the piece never jumps under the finger. */
+    offsetX: number;
+    offsetY: number;
   } | null>(null);
   const [drag, setDrag] = useState<{
     from: Square;
@@ -253,12 +257,24 @@ export function Board({
 
     const piece = occupied.get(square);
     if (!piece || !movableColor || piece.color !== movableColor || !onDrop) return;
+    const grid = gridRef.current;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (grid) {
+      const rect = grid.getBoundingClientRect();
+      const size = rect.width / 8;
+      const { col, row } = squareToDisplay(square, orientation);
+      offsetX = event.clientX - (rect.left + (col + 0.5) * size);
+      offsetY = event.clientY - (rect.top + (row + 0.5) * size);
+    }
     pendingRef.current = {
       from: square,
       piece: { type: piece.type, color: piece.color },
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      offsetX,
+      offsetY,
     };
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -280,8 +296,8 @@ export function Board({
     setDrag({
       from: pending.from,
       piece: pending.piece,
-      x: event.clientX,
-      y: event.clientY,
+      x: event.clientX - pending.offsetX,
+      y: event.clientY - pending.offsetY,
       size: rect.width / 8,
     });
   };
@@ -483,19 +499,20 @@ export function Board({
           })}
         </div>
       </div>
-      {drag && (
-        <div
-          className="board-drag-piece"
-          style={{
-            left: drag.x,
-            top: drag.y,
-            width: drag.size,
-            height: drag.size,
-          }}
-        >
-          <Piece type={drag.piece.type} color={drag.piece.color} setId={pieceSet} />
-        </div>
-      )}
+      {drag &&
+        createPortal(
+          <div
+            className="board-drag-piece"
+            style={{
+              width: drag.size,
+              height: drag.size,
+              transform: `translate3d(${drag.x - drag.size / 2}px, ${drag.y - drag.size / 2}px, 0) scale(1.06)`,
+            }}
+          >
+            <Piece type={drag.piece.type} color={drag.piece.color} setId={pieceSet} />
+          </div>,
+          document.body,
+        )}
       {children}
     </div>
   );

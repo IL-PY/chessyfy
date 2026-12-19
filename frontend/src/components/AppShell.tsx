@@ -19,14 +19,20 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Главная', icon: 'Home', end: true },
   { to: '/play', label: 'Играть', icon: 'Gamepad2' },
+  { to: '/game', label: 'Партия', icon: 'Swords' },
   { to: '/puzzles', label: 'Задачи', icon: 'Puzzle' },
   { to: '/learn', label: 'Обучение', icon: 'GraduationCap' },
   { to: '/customize', label: 'Стиль', icon: 'Palette' },
 ];
 
+// Material 3 bottom navigation holds at most five destinations: on phones the
+// home entry is reached through the logo in the top bar.
+const BOTTOM_NAV_ITEMS = NAV_ITEMS.filter((item) => item.to !== '/');
+
 function pageTitle(pathname: string): string {
   if (pathname === '/') return 'Главная';
   if (pathname.startsWith('/play')) return 'Играть';
+  if (pathname.startsWith('/game')) return 'Партия';
   if (pathname.startsWith('/puzzles')) return 'Задачи';
   if (pathname.startsWith('/learn/openings/')) return 'Дебют';
   if (pathname.startsWith('/learn/tactics/')) return 'Тактика';
@@ -131,21 +137,23 @@ export function AppShell({ effectiveMode }: AppShellProps) {
           </div>
         </header>
 
-        <main className="page" key={location.pathname}>
+        <main className={`page ${location.pathname === '/play' ? 'page--play' : ''}`} key={location.pathname}>
           <Outlet />
         </main>
 
-        <footer className="app-footer">
-          <span>Chessyfy — играй, решай, расти.</span>
-          <span className="app-footer__dot">•</span>
-          <span>Задачи: Lichess (CC0)</span>
-          <span className="app-footer__dot">•</span>
-          <span>Дизайн: Google Material 3</span>
-        </footer>
+        {location.pathname !== '/play' && (
+          <footer className="app-footer">
+            <span>Chessyfy — играй, решай, расти.</span>
+            <span className="app-footer__dot">•</span>
+            <span>Задачи: Lichess (CC0)</span>
+            <span className="app-footer__dot">•</span>
+            <span>Дизайн: Google Material 3</span>
+          </footer>
+        )}
       </div>
 
       <nav className="bottom-nav" aria-label="Основная навигация">
-        {NAV_ITEMS.map((item) => (
+        {BOTTOM_NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

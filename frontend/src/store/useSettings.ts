@@ -39,6 +39,13 @@ export interface SettingsData {
   playSide: Color | 'random';
   playTime: TimeControlId;
   playMode: GameMode;
+  /** Detailed opponent tuning: when off, level + profile presets are used. */
+  playCustomBot: boolean;
+  botDepth: number;
+  botThinkMs: number;
+  botRandomness: number;
+  botBlunder: number;
+  botAggression: number;
 
   puzzleTheme: string;
   puzzleLevel: PuzzleLevel;
@@ -77,6 +84,12 @@ export const DEFAULT_SETTINGS: SettingsData = {
   playSide: 'w',
   playTime: 'unlimited',
   playMode: 'bot',
+  playCustomBot: false,
+  botDepth: 2,
+  botThinkMs: 350,
+  botRandomness: 0.4,
+  botBlunder: 0.12,
+  botAggression: 0.6,
 
   puzzleTheme: 'all',
   puzzleLevel: 'mix',
@@ -85,6 +98,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
 
 interface SettingsStore extends SettingsData {
   update: <K extends keyof SettingsData>(key: K, value: SettingsData[K]) => void;
+  updateMany: (patch: Partial<SettingsData>) => void;
   reset: () => void;
 }
 
@@ -93,6 +107,7 @@ export const useSettings = create<SettingsStore>()(
     (set) => ({
       ...DEFAULT_SETTINGS,
       update: (key, value) => set({ [key]: value } as Pick<SettingsData, typeof key>),
+      updateMany: (patch) => set(patch as Partial<SettingsStore>),
       reset: () => set({ ...DEFAULT_SETTINGS }),
     }),
     {
