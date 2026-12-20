@@ -17,7 +17,10 @@ ENV PORT=3000
 ENV DATA_DIR=/app/data
 ENV STORAGE_DIR=/app/storage
 
-RUN mkdir -p /app/storage \
+# Uploads from restrictive filesystems (e.g. Android shared storage) can
+# preserve 0660-style modes that the unprivileged `node` user cannot read.
+RUN chmod -R a+rX /app/src /app/data \
+  && mkdir -p /app/storage \
   && chown -R node:node /app/storage \
   && chmod +x /usr/local/bin/docker-entrypoint.sh
 
