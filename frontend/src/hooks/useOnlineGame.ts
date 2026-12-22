@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountWsUrl } from '../lib/accountApi';
 import { useAuth } from '../store/useAuth';
 import { useGames } from '../store/useGames';
-import type { Color, GameMove, UserGame } from '../types';
+import type { Color, GameMove, ProfileLook, UserGame } from '../types';
 
 export interface OnlinePlayer {
   username: string;
   displayName: string;
   rating: number;
   connected: boolean;
+  look?: Partial<ProfileLook> | null;
 }
 
 export interface OnlineRoom {

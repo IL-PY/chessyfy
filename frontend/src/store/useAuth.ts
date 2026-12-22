@@ -12,9 +12,11 @@ import {
   syncProgressApi,
   updateProfileApi,
 } from '../lib/accountApi';
+import { isDefaultLook, sanitizeLook } from '../data/profileLooks';
 import { progressToStats } from '../lib/progressSync';
-import type { GameAnalysis, PublicUser, UserGame } from '../types';
+import type { GameAnalysis, ProfileLook, PublicUser, UserGame } from '../types';
 import { useGames } from './useGames';
+import { useProfileLook } from './useProfileLook';
 import { useProgress } from './useProgress';
 
 interface AuthState {
@@ -29,6 +31,7 @@ interface AuthState {
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   updateProfile: (displayName: string) => Promise<boolean>;
+  updateLook: (look: ProfileLook) => Promise<boolean>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   syncProgress: () => Promise<void>;
   saveGame: (game: Partial<UserGame>) => Promise<UserGame | null>;
@@ -43,6 +46,28 @@ function messageOf(error: unknown): string {
   if (error instanceof AccountApiError) return error.message;
   if (error instanceof Error) return error.message;
   return 'Неизвестная ошибка';
+}
+
+/**
+ * Reconciles the local appearance with the account after login/refresh:
+ * a custom look saved in this browser wins over a default server look, while
+ * a customized server look is adopted on new devices.
+ */
+async function reconcileLook(token: string, serverLook: unknown, applyUser: (user: PublicUser) => void): Promise<void> {
+  const local = useProfileLook.getState().look;
+  const server = sanitizeLook(serverLook);
+  if (!isDefaultLook(local) && isDefaultLook(server)) {
+    try {
+      const { user } = await updateProfileApi(token, { look: local });
+      applyUser(user);
+    } catch {
+      // keep local look even when the server is unreachable
+    }
+    return;
+  }
+  if (!isDefaultLook(server)) {
+    useProfileLook.getState().setLook(server);
+  }
 }
 
 export const useAuth = create<AuthState>()(
@@ -64,6 +89,7 @@ export const useAuth = create<AuthState>()(
               const { user } = await fetchMe(token);
               useGames.getState().mergeGames(user.games ?? []);
               set({ user });
+              await reconcileLook(token, user.look, (next) => set({ user: next }));
               await get().syncProgress();
             } catch (error) {
               if (error instanceof AccountApiError && error.status === 401) {
@@ -84,6 +110,7 @@ export const useAuth = create<AuthState>()(
           const { token, user } = await loginAccount({ username, password });
           useGames.getState().mergeGames(user.games ?? []);
           set({ token, user, busy: false });
+          await reconcileLook(token, user.look, (next) => set({ user: next }));
           await get().syncProgress();
           return true;
         } catch (error) {
@@ -98,6 +125,7 @@ export const useAuth = create<AuthState>()(
           const { token, user } = await registerAccount({ username, password, displayName });
           useGames.getState().mergeGames(user.games ?? []);
           set({ token, user, busy: false });
+          await reconcileLook(token, user.look, (next) => set({ user: next }));
           await get().syncProgress();
           return true;
         } catch (error) {
@@ -152,6 +180,22 @@ export const useAuth = create<AuthState>()(
         set({ busy: true, error: null });
         try {
           const { user } = await changePasswordApi(token, { currentPassword, newPassword });
+          set({ user, busy: false });
+          return true;
+        } catch (error) {
+          set({ busy: false, error: messageOf(error) });
+          return false;
+        }
+      },
+
+      updateLook: async (look) => {
+        const clean = sanitizeLook(look);
+        useProfileLook.getState().setLook(clean);
+        const token = get().token;
+        if (!token) return true;
+        set({ busy: true, error: null });
+        try {
+          const { user } = await updateProfileApi(token, { look: clean });
           set({ user, busy: false });
           return true;
         } catch (error) {

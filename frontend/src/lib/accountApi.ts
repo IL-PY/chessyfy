@@ -1,4 +1,4 @@
-import type { GameAnalysis, PublicUser, UserGame, UserStats } from '../types';
+import type { GameAnalysis, ProfileLook, PublicUser, UserGame, UserStats } from '../types';
 
 const API_URL = (window.__CHESSYFY_CONFIG__?.apiUrl ?? '').replace(/\/+$/, '');
 
@@ -69,7 +69,10 @@ export function fetchMe(token: string): Promise<{ user: PublicUser }> {
   return request<{ user: PublicUser }>('/api/auth/me', { token });
 }
 
-export function updateProfileApi(token: string, patch: { displayName?: string }): Promise<{ user: PublicUser }> {
+export function updateProfileApi(
+  token: string,
+  patch: { displayName?: string; look?: ProfileLook },
+): Promise<{ user: PublicUser }> {
   return request<{ user: PublicUser }>('/api/profile', { method: 'PATCH', token, body: patch });
 }
 

@@ -29,6 +29,7 @@ function playerInfo(player) {
     displayName: player.displayName,
     rating: player.rating ?? 1200,
     connected: player.connected,
+    look: player.look ?? null,
   };
 }
 
@@ -224,6 +225,7 @@ export function createRealtimeServer({ server, userStore }) {
         ws.userId = user.id;
         ws.username = user.username;
         ws.displayName = user.displayName;
+        ws.look = user.look ?? null;
         ws.rating = user.stats?.onlineRating ?? 1200;
         safeSend(ws, {
           type: 'auth_ok',
@@ -247,6 +249,7 @@ export function createRealtimeServer({ server, userStore }) {
           displayName: ws.displayName,
           color: 'w',
           rating: ws.rating,
+          look: ws.look ?? null,
           ws,
           connected: true,
         };
@@ -284,6 +287,7 @@ export function createRealtimeServer({ server, userStore }) {
             displayName: ws.displayName,
             color: 'b',
             rating: ws.rating,
+            look: ws.look ?? null,
             ws,
             connected: true,
           };
@@ -294,6 +298,7 @@ export function createRealtimeServer({ server, userStore }) {
           player.ws = ws;
           player.connected = true;
           player.displayName = ws.displayName;
+          player.look = ws.look ?? player.look ?? null;
         }
         leaveCurrentRoom(ws, { explicit: false });
         ws.roomCode = code;

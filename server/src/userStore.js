@@ -30,6 +30,72 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const USERNAME_RE = /^[\p{L}\p{N}_-]{3,20}$/u;
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const LOOK_GLYPHS = [
+  '',
+  '♔',
+  '♕',
+  '♖',
+  '♗',
+  '♘',
+  '♙',
+  '♟',
+  '♞',
+  '♝',
+  '♜',
+  '♛',
+  '♚',
+  '👑',
+  '🔥',
+  '💎',
+  '⚡',
+  '🐎',
+  '🦊',
+  '🐺',
+  '🦁',
+  '🎯',
+  '🧠',
+];
+const LOOK_AVATAR_COLORS = ['violet', 'ocean', 'sunset', 'emerald', 'gold', 'rose', 'cyan', 'mono'];
+const LOOK_AVATAR_FRAMES = ['none', 'ring', 'glow', 'gold', 'neon'];
+const LOOK_BANNERS = ['amethyst', 'ocean', 'sunset', 'forest', 'gold', 'midnight', 'aurora'];
+const LOOK_ACCENTS = ['violet', 'cyan', 'gold', 'emerald', 'rose', 'orange'];
+const LOOK_TITLES = [
+  'default',
+  'debutant',
+  'tactician',
+  'strategist',
+  'master',
+  'grandmaster',
+  'legend',
+  'brilliant',
+  'marathon',
+  'online-fighter',
+  'coach',
+  'collector',
+];
+const DEFAULT_LOOK = {
+  avatarGlyph: '',
+  avatarColor: 'violet',
+  avatarFrame: 'ring',
+  banner: 'amethyst',
+  accent: 'violet',
+  title: 'default',
+};
+
+function sanitizeLook(input, base = DEFAULT_LOOK) {
+  const source = input && typeof input === 'object' ? input : {};
+  const fallback = base && typeof base === 'object' ? { ...DEFAULT_LOOK, ...base } : DEFAULT_LOOK;
+  const pick = (value, allowed, previous) => (allowed.includes(value) ? value : previous);
+  return {
+    avatarGlyph: pick(source.avatarGlyph, LOOK_GLYPHS, fallback.avatarGlyph),
+    avatarColor: pick(source.avatarColor, LOOK_AVATAR_COLORS, fallback.avatarColor),
+    avatarFrame: pick(source.avatarFrame, LOOK_AVATAR_FRAMES, fallback.avatarFrame),
+    banner: pick(source.banner, LOOK_BANNERS, fallback.banner),
+    accent: pick(source.accent, LOOK_ACCENTS, fallback.accent),
+    title: pick(source.title, LOOK_TITLES, fallback.title),
+  };
+}
+
 function clampInt(value, min, max, fallback) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
@@ -160,6 +226,7 @@ export function createUserStore(options = {}) {
   for (const user of state.users) {
     user.stats = mergeStats(user.stats, null);
     if (!Array.isArray(user.games)) user.games = [];
+    user.look = sanitizeLook(user.look);
   }
 
   function persist() {
@@ -180,6 +247,7 @@ export function createUserStore(options = {}) {
       username: user.username,
       displayName: user.displayName,
       createdAt: user.createdAt,
+      look: sanitizeLook(user.look),
       stats: user.stats,
       games: includeGames
         ? user.games
@@ -234,6 +302,7 @@ export function createUserStore(options = {}) {
       salt,
       passwordHash: hashPassword(password, salt),
       createdAt: new Date().toISOString(),
+      look: sanitizeLook(DEFAULT_LOOK),
       stats: mergeStats(DEFAULT_STATS, null),
       games: [],
     };
@@ -266,6 +335,9 @@ export function createUserStore(options = {}) {
       const name = sanitizeText(patch.displayName, 30);
       if (name.length < 2) return { error: 'Имя слишком короткое' };
       user.displayName = name;
+    }
+    if (patch.look !== undefined) {
+      user.look = sanitizeLook(patch.look, user.look);
     }
     persist();
     return { user: publicUser(user) };

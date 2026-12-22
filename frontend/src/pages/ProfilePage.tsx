@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ActivityBars, ProgressBar, RatingChart, ResultsDonut } from '../components/charts';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { ProfileAvatar } from '../components/ProfileAvatar';
+import { ProfileCustomizeDialog } from '../components/ProfileCustomizeDialog';
 import { Card, Chip, Dialog, Segmented } from '../components/ui';
 import {
   ACHIEVEMENT_TIERS,
@@ -12,20 +14,16 @@ import {
   levelFromXp,
   xpFromContext,
 } from '../data/achievements';
+import { lookStyle, sanitizeLook, titleDef, type TitleContext } from '../data/profileLooks';
 import { formatNumber } from '../lib/chess-utils';
 import { localDateKey } from '../store/useProgress';
 import { useAuth } from '../store/useAuth';
 import { useGames } from '../store/useGames';
+import { useProfileLook } from '../store/useProfileLook';
 import { useProgress } from '../store/useProgress';
 
 type AuthTab = 'login' | 'register';
 type AchievementFilter = 'all' | 'unlocked' | 'locked';
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'C';
-  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'C';
-}
 
 function formatDate(value: string): string {
   try {
@@ -221,6 +219,9 @@ export function ProfilePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<AchievementFilter>('all');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const look = useProfileLook((s) => s.look);
+  const cleanLook = sanitizeLook(look);
 
   useEffect(() => {
     if (editOpen && user) setNameDraft(user.displayName);
@@ -283,6 +284,12 @@ export function ProfilePage() {
   const unlocked = achievements.filter((item) => item.unlocked).length;
   const xp = xpFromContext(context, unlocked);
   const level = levelFromXp(xp);
+  const titleContext: TitleContext = {
+    level: level.level,
+    unlockedAchievements: achievements.filter((item) => item.unlocked).map((item) => item.id),
+    unlockedCount: unlocked,
+  };
+  const activeTitle = titleDef(cleanLook.title, titleContext);
   const stats = user?.stats;
   const history = stats?.ratingHistory ?? progress.ratingHistory ?? [];
   const activityMap = stats?.activity ?? progress.activity ?? {};
@@ -317,7 +324,7 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="profile-page">
+    <div className="profile-page" style={lookStyle(cleanLook)}>
       {notice && (
         <div className="profile-notice" role="status">
           <Icon name="BadgeCheck" size={19} />
@@ -327,13 +334,11 @@ export function ProfilePage() {
       <Card variant="elevated" className="profile-hero">
         <div className="profile-hero__bg" aria-hidden="true" />
         <div className="profile-hero__main">
-          <div className="profile-avatar">
-            <span>{initials(user.displayName)}</span>
-            <i className="profile-avatar__status" title="Онлайн" />
-          </div>
+          <ProfileAvatar name={user.displayName} look={cleanLook} size="lg" showStatus />
           <div className="profile-hero__info">
             <div className="profile-hero__chips">
-              <Chip icon="Crown" tone="accent">Уровень {level.level} · {level.title}</Chip>
+              <Chip icon={activeTitle.icon} tone="accent">{activeTitle.label}</Chip>
+              <Chip icon="Crown">Уровень {level.level} · {level.title}</Chip>
               <Chip icon="Clock">С нами с {formatDate(user.createdAt)}</Chip>
             </div>
             <h2 className="profile-hero__name">{user.displayName}</h2>
@@ -343,12 +348,13 @@ export function ProfilePage() {
                 <span>Опыт: {xp} XP</span>
                 <span>{level.current} / {level.next} до уровня {Math.min(9, level.level + 1)}</span>
               </div>
-              <ProgressBar value={level.progress} />
+              <ProgressBar value={level.progress} color="var(--look-accent)" />
             </div>
           </div>
           <div className="profile-hero__actions">
             <Button icon="LayoutDashboard" onClick={() => navigate('/dashboard')}>Дашборд</Button>
             <Button variant="tonal" icon="Globe" onClick={() => navigate('/online')}>Играть онлайн</Button>
+            <Button variant="outlined" icon="Palette" onClick={() => setCustomizeOpen(true)}>Оформление</Button>
             <Button variant="outlined" icon="Settings" onClick={() => setEditOpen(true)}>Изменить имя</Button>
             <Button variant="outlined" icon="Lock" onClick={openPasswordDialog}>Сменить пароль</Button>
             <Button variant="text" icon="LogOut" onClick={() => void logout()}>Выйти</Button>
@@ -522,6 +528,15 @@ export function ProfilePage() {
           <Button variant="text" size="sm" icon="Trash2" onClick={() => setConfirmReset(true)}>Сбросить прогресс</Button>
         )}
       </Card>
+
+      <ProfileCustomizeDialog
+        open={customizeOpen}
+        onClose={() => setCustomizeOpen(false)}
+        onSaved={() => setNotice('Оформление профиля сохранено.')}
+        level={level.level}
+        unlockedAchievements={titleContext.unlockedAchievements}
+        unlockedCount={unlocked}
+      />
 
       <Dialog
         open={pwOpen}

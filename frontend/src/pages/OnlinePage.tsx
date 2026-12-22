@@ -5,6 +5,7 @@ import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Piece } from '../components/Piece';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { Card, Chip, Dialog } from '../components/ui';
 import { useOnlineGame, type OnlinePlayer, type OnlineRoom } from '../hooks/useOnlineGame';
 import { useAuth } from '../store/useAuth';
@@ -19,12 +20,6 @@ const PROMO_OPTIONS: { type: PieceType; label: string }[] = [
   { type: 'b', label: 'Слон' },
   { type: 'n', label: 'Конь' },
 ];
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || '?';
-}
 
 function copyText(text: string): Promise<boolean> {
   if (navigator.clipboard?.writeText) {
@@ -49,7 +44,11 @@ function OnlinePlayerStrip({
   const name = player?.displayName ?? (isMe ? 'Вы' : 'Ожидаем соперника…');
   return (
     <div className={`online-player ${active ? 'is-active' : ''} ${!player?.connected ? 'is-offline' : ''}`}>
-      <span className={`online-player__avatar online-player__avatar--${color}`}>{player ? initials(name) : '?'}</span>
+      {player ? (
+        <ProfileAvatar name={name} look={player.look} size="sm" className="online-player__avatar" />
+      ) : (
+        <span className={`online-player__avatar online-player__avatar--${color}`}>?</span>
+      )}
       <div className="online-player__info">
         <strong>{name}{isMe ? ' (вы)' : ''}</strong>
         <span>

@@ -160,6 +160,42 @@ describe('Chessyfy API', () => {
     assert.equal(synced.user.stats.puzzlesSolved, 12);
     assert.equal(synced.user.stats.activity['2026-12-22'], 5);
 
+    // Profile appearance: valid values persist, unknown ones fall back.
+    const lookUpdate = await (
+      await fetch(`${baseUrl}/api/profile`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          look: {
+            avatarGlyph: '♞',
+            avatarColor: 'ocean',
+            avatarFrame: 'gold',
+            banner: 'sunset',
+            accent: 'rose',
+            title: 'tactician',
+          },
+        }),
+      })
+    ).json();
+    assert.equal(lookUpdate.user.look.avatarGlyph, '♞');
+    assert.equal(lookUpdate.user.look.avatarColor, 'ocean');
+    assert.equal(lookUpdate.user.look.avatarFrame, 'gold');
+    assert.equal(lookUpdate.user.look.banner, 'sunset');
+    assert.equal(lookUpdate.user.look.accent, 'rose');
+    assert.equal(lookUpdate.user.look.title, 'tactician');
+
+    const badLook = await (
+      await fetch(`${baseUrl}/api/profile`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ look: { avatarGlyph: '<script>', avatarColor: 'hacker', banner: 'nope', title: 'admin' } }),
+      })
+    ).json();
+    assert.equal(badLook.user.look.avatarGlyph, '♞');
+    assert.equal(badLook.user.look.avatarColor, 'ocean');
+    assert.equal(badLook.user.look.banner, 'sunset');
+    assert.equal(badLook.user.look.title, 'tactician');
+
     const saved = await (
       await fetch(`${baseUrl}/api/games`, {
         method: 'POST',
@@ -332,6 +368,8 @@ describe('Chessyfy API', () => {
     assert.equal(over.game.result, 'loss');
     assert.equal(over.user.stats.onlineGames, 1);
     assert.equal(over.user.stats.losses, 1);
+    assert.equal(over.room.players.w.look.avatarColor, 'violet');
+    assert.equal(over.room.players.b.look.title, 'default');
 
     wa.ws.close();
     wb.ws.close();

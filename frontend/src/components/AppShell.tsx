@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../store/useAuth';
+import { useProfileLook } from '../store/useProfileLook';
 import { useProgress } from '../store/useProgress';
 import { useSettings } from '../store/useSettings';
 import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface NavItem {
   to: string;
@@ -46,15 +48,6 @@ function pageTitle(pathname: string): string {
   return 'Chessyfy';
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '';
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
 interface AppShellProps {
   effectiveMode: 'light' | 'dark';
 }
@@ -66,6 +59,7 @@ export function AppShell({ effectiveMode }: AppShellProps) {
   const streak = useProgress((s) => s.currentStreak);
   const user = useAuth((s) => s.user);
   const token = useAuth((s) => s.token);
+  const look = useProfileLook((s) => s.look);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -73,7 +67,6 @@ export function AppShell({ effectiveMode }: AppShellProps) {
 
   const title = pageTitle(location.pathname);
   const isPlay = location.pathname === '/play' || location.pathname.startsWith('/game');
-  const avatarText = user ? initials(user.displayName || user.username) || 'Ш' : '';
 
   const toggleTheme = () => {
     const next = effectiveMode === 'dark' ? 'light' : 'dark';
@@ -148,9 +141,13 @@ export function AppShell({ effectiveMode }: AppShellProps) {
               aria-label={user ? `Профиль: ${user.displayName}` : 'Войти или зарегистрироваться'}
               title={user ? `Профиль: ${user.displayName}` : 'Войти или зарегистрироваться'}
             >
-              <span className="account-chip__avatar">
-                {user ? avatarText : <Icon name="User" size={18} />}
-              </span>
+              {user ? (
+                <ProfileAvatar name={user.displayName || user.username} look={look} size="sm" />
+              ) : (
+                <span className="account-chip__avatar">
+                  <Icon name="User" size={18} />
+                </span>
+              )}
               {user && <span className="account-chip__name">{user.displayName}</span>}
               {!user && <span className="account-chip__name">Войти</span>}
             </Link>

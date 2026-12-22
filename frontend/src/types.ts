@@ -259,11 +259,21 @@ export interface UserGame {
   analysis?: GameAnalysis;
 }
 
+export interface ProfileLook {
+  avatarGlyph: string;
+  avatarColor: string;
+  avatarFrame: string;
+  banner: string;
+  accent: string;
+  title: string;
+}
+
 export interface PublicUser {
   id: string;
   username: string;
   displayName: string;
   createdAt: string;
+  look?: ProfileLook;
   stats: UserStats;
   games: UserGame[];
 }
