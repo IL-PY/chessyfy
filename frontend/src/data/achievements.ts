@@ -66,7 +66,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'tactics-5', title: 'Тактик', desc: 'Пройдите 5 уроков тактики', icon: 'Target', tier: 'bronze', metric: 'tacticsDone', target: 5 },
   { id: 'tactics-15', title: 'Мастер приёмов', desc: 'Пройдите 15 уроков тактики', icon: 'Sparkles', tier: 'gold', metric: 'tacticsDone', target: 15 },
   { id: 'tactics-all', title: 'Энциклопедия тактики', desc: `Пройдите все ${TACTICS.length} уроков тактики`, icon: 'Layers', tier: 'platinum', metric: 'tacticsDone', target: TACTICS.length },
-  { id: 'brilliant-1', title: 'Бриллиант', desc: 'Найдите бриллиантовый ход в разборе партии', icon: 'Diamond', tier: 'silver', metric: 'brilliantMoves', target: 1 },
+  { id: 'brilliant-1', title: 'Бриллиант', desc: 'Совершите жертву ферзя или ладьи с форсированным матом', icon: 'Diamond', tier: 'silver', metric: 'brilliantMoves', target: 1 },
   { id: 'brilliant-10', title: 'Ювелир', desc: 'Найдите 10 бриллиантовых ходов', icon: 'Gem', tier: 'platinum', metric: 'brilliantMoves', target: 10 },
   { id: 'analysis-1', title: 'Разбор полётов', desc: 'Разберите первую партию движком', icon: 'LineChart', tier: 'bronze', metric: 'analysesCount', target: 1 },
   { id: 'analysis-10', title: 'Сам себе тренер', desc: 'Разберите 10 партий', icon: 'BarChart3', tier: 'gold', metric: 'analysesCount', target: 10 },

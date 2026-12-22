@@ -363,7 +363,6 @@ export function AnalysisPage() {
                 {current.lossCp > 0 && current.quality !== 'brilliant' && current.quality !== 'best' && current.quality !== 'great' && (
                   <> Потеря: <strong>{(current.lossCp / 100).toFixed(1)}</strong> пешки.</>
                 )}
-                {current.isSacrifice && current.quality === 'brilliant' && ' Ход связан с жертвой материала — и движок подтверждает, что она оправдана.'}
               </p>
               {current.bestSan && !current.isBest && (
                 <div className="analysis-move-card__better">

@@ -27,7 +27,7 @@ export const QUALITY_META: Record<
     short: '!!',
     color: '#22d3ee',
     icon: 'Gem',
-    description: 'Жертва или неочевидная идея, которая оказывается лучшей',
+    description: 'Жертва ферзя или ладьи, после которой движок видит форсированный мат',
   },
   great: {
     label: 'Отличный ход',
@@ -150,7 +150,9 @@ function classifyMove(params: {
   isPromotion: boolean;
 }): MoveQuality {
   const { loss, isBest, isSacrifice, evalAfterMover, isCheckmate, isCheck, isCapture, isPromotion } = params;
-  if (isBest && isSacrifice && evalAfterMover >= -80) return 'brilliant';
+  // A brilliant move is never awarded here: it needs a separate deep
+  // verification that the heavy-piece sacrifice forces mate.
+  if (isBest && isSacrifice && evalAfterMover >= 150) return 'great';
   if (isBest && (isCheckmate || isPromotion || (isCheck && evalAfterMover >= 150) || (isCapture && evalAfterMover >= 200))) {
     return 'great';
   }
@@ -161,6 +163,9 @@ function classifyMove(params: {
   if (loss <= 260) return 'mistake';
   return 'blunder';
 }
+
+/** Deep search used only to confirm a brilliant-move candidate. */
+const BRILLIANT_VERIFY_OPTIONS = { depth: 6, timeMs: 2600, randomness: 0, blunderChance: 0, aggression: 0 };
 
 function accuracyFromAcpl(acpl: number): number {
   // Smooth 100% → 0% curve: ~95% at 10 cp, ~88% at 25 cp, ~77% at 50 cp, ~59% at 100 cp.
@@ -258,14 +263,11 @@ export async function analyzeGame(
     const moverSign = move.color === 'w' ? 1 : -1;
     const evalBeforeMover = before.score * moverSign;
     const evalAfterMover = after.score * moverSign;
-    const isBest =
+    const matchesBest =
       Boolean(before.from) &&
       before.from === move.from &&
       before.to === move.to &&
       (before.promotion ?? '') === (move.promotion ?? '');
-    // Matching the engine's top choice is never a loss, even when two shallow
-    // searches disagree by a few centipawns on the exact evaluation.
-    const loss = isBest ? 0 : lossBetween(evalBeforeMover, evalAfterMover);
 
     const chessBefore = new Chess(fens[i]);
     const chessAfter = new Chess(fens[i + 1]);
@@ -276,27 +278,48 @@ export async function analyzeGame(
     const materialDelta = materialAfter - materialBefore;
     const movedPiece = chessBefore.get(move.from as Square);
     const movedValue = movedPiece ? PIECE_VALUES[movedPiece.type] ?? 0 : 0;
-    // A real sacrifice: a valuable piece is left en prise after the move,
-    // yet the engine still evaluates the resulting position as sound.
-    const isSacrifice =
-      movedValue >= 3 &&
-      chessAfter.isAttacked(move.to as Square, opponentColor) &&
-      evalAfterMover >= -80;
+    const capturedPiece = chessBefore.get(move.to as Square);
+    const capturedValue = capturedPiece ? PIECE_VALUES[capturedPiece.type] ?? 0 : 0;
+    const pieceAttackedAfter = chessAfter.isAttacked(move.to as Square, opponentColor);
+    // A real sacrifice: a valuable piece is left en prise after the move.
+    const isSacrifice = movedValue >= 3 && pieceAttackedAfter && evalAfterMover >= -80;
     const isCheck = chessAfter.isCheck();
     const isCheckmate = chessAfter.isCheckmate();
     const isCapture = move.san.includes('x');
     const isPromotion = Boolean(move.promotion);
 
-    const quality = classifyMove({
-      loss,
-      isBest,
-      isSacrifice,
-      evalAfterMover,
-      isCheckmate,
-      isCheck,
-      isCapture,
-      isPromotion,
-    });
+    // Brilliant is reserved for a heavy-piece (queen or rook) sacrifice that
+    // gives up real material and is confirmed by a deeper search to force mate.
+    let verifiedBrilliant = false;
+    const isBrilliantCandidate =
+      !isCheckmate &&
+      movedValue >= 5 &&
+      movedValue - capturedValue >= 3 &&
+      pieceAttackedAfter;
+    if (isBrilliantCandidate) {
+      const deep = await requestBotMove(fens[i + 1], BRILLIANT_VERIFY_OPTIONS);
+      if (deep && deep.score * moverSign >= MATE_BOUND) {
+        verifiedBrilliant = true;
+      }
+    }
+
+    const isBest = matchesBest || verifiedBrilliant;
+    // Matching the engine's top choice is never a loss, even when two shallow
+    // searches disagree by a few centipawns on the exact evaluation.
+    const loss = isBest ? 0 : lossBetween(evalBeforeMover, evalAfterMover);
+
+    const quality: MoveQuality = verifiedBrilliant
+      ? 'brilliant'
+      : classifyMove({
+          loss,
+          isBest,
+          isSacrifice,
+          evalAfterMover,
+          isCheckmate,
+          isCheck,
+          isCapture,
+          isPromotion,
+        });
 
     analyzedMoves.push({
       ply: i,
@@ -317,7 +340,7 @@ export async function analyzeGame(
       bestTo: before.to || undefined,
       bestPromotion: before.promotion || undefined,
       isBest,
-      isSacrifice,
+      isSacrifice: isSacrifice || verifiedBrilliant,
       materialDelta,
     });
   }
