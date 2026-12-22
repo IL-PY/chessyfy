@@ -19,6 +19,22 @@
 - Подсказка хода, стрелки и подсветка, отмена ходов, переворот доски, шкала оценки.
 - Диалоги превращения пешки, сдачи, ничьей и завершения партии с конфетти.
 
+### Аккаунт, онлайн и разбор партий
+- **Регистрация и вход** (логин + пароль, scrypt-хеши, bearer-токены на 30 дней) —
+  прогресс задач, обучений и партии синхронизируются с сервером.
+- **Онлайн-игра с друзьями**: комнаты по 6-символьному коду или ссылке-приглашению,
+  ходы в реальном времени через WebSocket, таймер на отключение (45 с), сдача,
+  предложение ничьей, реванш с обменом цветами, онлайн-рейтинг Elo (±24, K=24).
+- **Разбор партий движком** после игры (с ботом, локально или онлайн): оценка каждого
+  хода от **зевка** до **бриллиантового хода**, точность и средняя потеря в сантипешках,
+  график перевеса, стрелка лучшего хода, навигация по ходам стрелками клавиатуры.
+- **Дашборд**: приветствие и уровень опыта, быстрые действия, ключевые метрики,
+  график рейтинга, активность за 14 дней, кольцо результатов, прогресс обучения,
+  последние партии и следующие цели по достижениям.
+- **Профиль**: аватар с инициалами, уровень и XP, 8 карточек статистики, графики
+  рейтинга/активности/результатов, **23 ачивки** четырёх уровней (бронза → платина)
+  с прогрессом, история партий с переходом к разбору.
+
 ### Задачи
 - **50 000** реальных задач из открытой базы Lichess (CC0), 24 тематические группы
   (мат в 1–3, вилка, связка, отвлечение, жертва, эндшпиль и др.) и 5 уровней сложности.
@@ -52,7 +68,7 @@
 | Слой | Технологии |
 | --- | --- |
 | Frontend | React 19, TypeScript 5.9, Vite 7, React Router 7 (HashRouter), Zustand 5, chess.js 1.4, Material Color Utilities, Lucide |
-| Backend | Node.js 22, Express 5, CORS |
+| Backend | Node.js 22, Express 5, ws (WebSocket), chess.js, scrypt-аутентификация |
 | Тесты | Vitest (frontend), node:test (server), Playwright (E2E-сценарии) |
 | Деплой | GitHub Pages (GitHub Actions) + Railway (Docker) |
 
@@ -68,14 +84,17 @@ chessyfy/
 │  │  └─ data/puzzles-lite.json  # офлайн-набор задач (1500 шт.)
 │  └─ src/
 │     ├─ components/         # Board, Piece, Button, ui, AppShell...
-│     ├─ pages/              # Home, Play, Puzzles, Learn, Opening, Tactic, Customize
-│     ├─ lib/                # engine, botClient, api, sound, theme, confetti
-│     ├─ data/               # дебюты, тактики, темы досок, наборы фигур, палитры
-│     ├─ store/              # настройки и прогресс (localStorage)
+│     ├─ pages/              # Home, Play, Puzzles, Learn, Opening, Tactic, Customize,
+│     │                      # Dashboard, Profile, Online, Analysis
+│     ├─ lib/                # engine, botClient, api, accountApi, analysis, sound, theme
+│     ├─ data/               # дебюты, тактики, темы досок, наборы фигур, ачивки
+│     ├─ store/              # настройки, прогресс, auth, игры (localStorage)
+│     ├─ hooks/              # useOnlineGame (WebSocket), useAccountSync, useThemeSync
 │     ├─ workers/            # Web Worker шахматного движка
-│     └─ styles/             # токены Material 3, компоненты, страницы
-├─ server/                   # REST API (Express)
-│  ├─ src/                   # app.js, store.js, index.js
+│     └─ styles/             # токены Material 3, компоненты, страницы, account.css
+├─ server/                   # REST API + WebSocket (Express + ws)
+│  ├─ src/                   # app.js, store.js, userStore.js, authRoutes.js,
+│  │                         # realtime.js, index.js
 │  ├─ data/                  # puzzles.json (50 000), puzzle-stats.json
 │  ├─ Dockerfile             # прод-образ для Railway
 │  └─ railway.json
@@ -103,7 +122,7 @@ npm run dev              # фронтенд на http://127.0.0.1:5173
 
 ```bash
 npm test                 # 14 тестов frontend (контент, движок)
-npm --prefix server test # 7 тестов API
+npm --prefix server test # 9 тестов API и WebSocket (аккаунты, синхронизация, онлайн-партия)
 npm run build            # tsc + vite build
 ```
 
@@ -145,10 +164,28 @@ python scripts/build_puzzles.py
 | GET | `/api/puzzles/:id` | Задача по ID |
 | GET | `/api/leaderboard?mode=rush\|rating` | Топ-20 рейтинга |
 | POST | `/api/leaderboard` | Отправить результат `{ name, score, solved, mode }` |
+| POST | `/api/auth/register` | Регистрация `{ username, password, displayName? }` → `{ token, user }` |
+| POST | `/api/auth/login` | Вход `{ username, password }` → `{ token, user }` |
+| POST | `/api/auth/logout` | Выход (отзыв токена) |
+| GET | `/api/auth/me` | Текущий пользователь (Bearer-токен) |
+| PATCH | `/api/profile` | Изменить отображаемое имя `{ displayName }` |
+| POST | `/api/profile/sync` | Синхронизировать локальный прогресс `{ progress }` |
+| GET | `/api/games` | История партий пользователя |
+| POST | `/api/games` | Сохранить партию `{ game }` |
+| GET | `/api/games/:id` | Партия по ID |
+| POST | `/api/games/:id/analysis` | Сохранить разбор движком `{ analysis }` |
 
-Рейтинг хранится в файле `STORAGE_DIR/leaderboard.runtime.json` (на Railway —
-постоянный том `/app/storage`). Для сброса к стартовым записям задайте переменную
-окружения `RESET_LEADERBOARD=1` на один запуск.
+Рейтинг и аккаунты хранятся в файлах `STORAGE_DIR/leaderboard.runtime.json` и
+`STORAGE_DIR/users.runtime.json` (на Railway — постоянный том `/app/storage`).
+Для сброса лидерборда к стартовым записям задайте `RESET_LEADERBOARD=1` на один запуск.
+
+### WebSocket `/ws`
+
+Онлайн-игра работает по протоколу JSON-сообщений: `auth` → `create_room` /
+`join_room` / `rejoin_room`, `move`, `resign`, `offer_draw`, `accept_draw`,
+`decline_draw`, `rematch`, `leave_room`. Сервер валидирует ходы через chess.js,
+хранит комнаты в памяти (TTL 2 часа), ведёт Elo-рейтинг и присылает обоим игрокам
+`game_over` с записью партии и обновлённым профилем.
 
 ---
 

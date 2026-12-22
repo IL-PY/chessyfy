@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import { registerAuthRoutes } from './authRoutes.js';
 
 const ALLOWED_THEMES = new Set([
   'all',
@@ -29,7 +30,7 @@ const ALLOWED_THEMES = new Set([
 ]);
 const ALLOWED_LEVELS = new Set(['easy', 'medium', 'hard', 'expert', 'mix']);
 
-export function createApp(store) {
+export function createApp(store, userStore = null) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -37,12 +38,12 @@ export function createApp(store) {
   app.use(
     cors({
       origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((value) => value.trim()) : '*',
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept'],
+      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
       maxAge: 86400,
     }),
   );
-  app.use(express.json({ limit: '8kb' }));
+  app.use(express.json({ limit: '512kb' }));
 
   app.get('/', (_req, res) => {
     res.json({
@@ -58,6 +59,12 @@ export function createApp(store) {
         listPuzzles: 'GET /api/puzzles?theme=fork&level=medium&limit=20&offset=0',
         leaderboard: 'GET /api/leaderboard?mode=rush|rating',
         submitScore: 'POST /api/leaderboard { name, score, solved, mode }',
+        register: 'POST /api/auth/register { username, password, displayName }',
+        login: 'POST /api/auth/login { username, password }',
+        me: 'GET /api/auth/me (Bearer token)',
+        games: 'GET/POST /api/games (Bearer token)',
+        analysis: 'POST /api/games/:id/analysis (Bearer token)',
+        websocket: 'WS /ws — онлайн-партии с друзьями',
       },
       puzzles: store.puzzles.length,
     });
@@ -115,6 +122,8 @@ export function createApp(store) {
     res.json({ puzzle });
   });
 
+  registerAuthRoutes(app, userStore);
+
   app.get('/api/leaderboard', (req, res) => {
     const mode = req.query.mode === 'rating' ? 'rating' : 'rush';
     res.set('Cache-Control', 'no-store');
@@ -137,6 +146,10 @@ export function createApp(store) {
   app.use((error, _req, res, _next) => {
     if (error?.type === 'entity.parse.failed') {
       res.status(400).json({ error: 'Некорректный JSON в теле запроса' });
+      return;
+    }
+    if (error?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Слишком большой запрос' });
       return;
     }
     console.error('[chessyfy-api] Unhandled error:', error);

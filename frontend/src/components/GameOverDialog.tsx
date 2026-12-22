@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TIME_CONTROLS, getBotProfile } from '../data/bots';
 import { useGame, useGameOutcome } from '../store/useGame';
+import { useGames } from '../store/useGames';
 import { Button } from './Button';
 import { Dialog } from './ui';
 
@@ -23,10 +24,12 @@ export function GameOverDialog({ onOpenSetup }: GameOverDialogProps) {
   const profile = getBotProfile(config.profileId);
   const timeLabel = TIME_CONTROLS.find((t) => t.id === config.timeId)?.label ?? 'Без часов';
   const onHub = location.pathname.startsWith('/game');
+  const latestGame = useGames((s) => s.games[0]);
 
   const handleAnalyze = () => {
     setOpen(false);
-    if (!onHub) navigate('/game');
+    if (latestGame) navigate(`/analysis/${latestGame.id}`);
+    else if (!onHub) navigate('/game');
   };
 
   return (

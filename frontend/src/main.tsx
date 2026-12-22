@@ -8,6 +8,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/board.css';
 import './styles/pages.css';
+import './styles/account.css';
 
 createRoot(document.getElementById('root')!).render(
   <HashRouter>

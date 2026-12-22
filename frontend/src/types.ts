@@ -148,3 +148,122 @@ declare global {
     };
   }
 }
+
+export interface RatingPoint {
+  date: string;
+  puzzle?: number;
+  online?: number;
+}
+
+export interface UserStats {
+  gamesPlayed: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  onlineGames: number;
+  onlineWins: number;
+  onlineRating: number;
+  puzzlesSolved: number;
+  puzzlesFailed: number;
+  puzzleRating: number;
+  currentStreak: number;
+  bestStreak: number;
+  rushBest: number;
+  rushGames: number;
+  openingsDone: number;
+  tacticsDone: number;
+  brilliantMoves: number;
+  analysesCount: number;
+  activity: Record<string, number>;
+  ratingHistory: RatingPoint[];
+}
+
+export interface GameMove {
+  san: string;
+  from: string;
+  to: string;
+  promotion?: string;
+  color: Color;
+}
+
+export type MoveQuality =
+  | 'brilliant'
+  | 'great'
+  | 'best'
+  | 'excellent'
+  | 'good'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'blunder';
+
+export interface AnalyzedMove {
+  ply: number;
+  moveNumber: number;
+  color: Color;
+  san: string;
+  from: string;
+  to: string;
+  promotion?: string;
+  fenBefore: string;
+  fenAfter: string;
+  /** Centipawns from White's point of view (mate scores are clamped to ±MATE_SCORE). */
+  evalBefore: number;
+  evalAfter: number;
+  /** Centipawns lost by the player who made the move. */
+  lossCp: number;
+  quality: MoveQuality;
+  bestSan?: string;
+  bestFrom?: string;
+  bestTo?: string;
+  bestPromotion?: string;
+  isBest: boolean;
+  isSacrifice: boolean;
+  /** Material balance change for the mover in pawns (positive = won material). */
+  materialDelta: number;
+}
+
+export interface PlayerAnalysis {
+  accuracy: number;
+  acpl: number;
+  counts: Record<MoveQuality, number>;
+  brilliant: number;
+  blunders: number;
+  mistakes: number;
+  inaccuracies: number;
+}
+
+export interface GameAnalysis {
+  moves: AnalyzedMove[];
+  evalGraph: number[];
+  summary: {
+    white: PlayerAnalysis;
+    black: PlayerAnalysis;
+  };
+  depth: number;
+  createdAt: string;
+}
+
+export interface UserGame {
+  id: string;
+  mode: 'bot' | 'local' | 'online';
+  opponent: string;
+  playerColor: Color;
+  result: GameResult;
+  reason: string;
+  pgn: string;
+  initialFen?: string;
+  finalFen: string;
+  moves: GameMove[];
+  createdAt: string;
+  hasAnalysis?: boolean;
+  analysis?: GameAnalysis;
+}
+
+export interface PublicUser {
+  id: string;
+  username: string;
+  displayName: string;
+  createdAt: string;
+  stats: UserStats;
+  games: UserGame[];
+}

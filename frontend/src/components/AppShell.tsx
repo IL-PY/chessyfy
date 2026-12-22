@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../store/useAuth';
 import { useProgress } from '../store/useProgress';
 import { useSettings } from '../store/useSettings';
-import { OPENINGS } from '../data/openings';
-import { TACTICS } from '../data/tactics';
-import { Button, IconButton } from './Button';
+import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
-import { Card, Dialog, ProgressRing } from './ui';
 
 interface NavItem {
   to: string;
@@ -18,27 +16,43 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Главная', icon: 'Home', end: true },
+  { to: '/dashboard', label: 'Дашборд', icon: 'LayoutDashboard' },
   { to: '/play', label: 'Играть', icon: 'Gamepad2' },
-  { to: '/game', label: 'Партия', icon: 'Swords' },
+  { to: '/online', label: 'Онлайн', icon: 'Globe' },
   { to: '/puzzles', label: 'Задачи', icon: 'Puzzle' },
   { to: '/learn', label: 'Обучение', icon: 'GraduationCap' },
+  { to: '/profile', label: 'Профиль', icon: 'User' },
   { to: '/customize', label: 'Стиль', icon: 'Palette' },
 ];
 
-// Material 3 bottom navigation holds at most five destinations: on phones the
-// home entry is reached through the logo in the top bar.
-const BOTTOM_NAV_ITEMS = NAV_ITEMS.filter((item) => item.to !== '/');
+// Material 3 bottom navigation holds at most five destinations on phones.
+const BOTTOM_NAV_ITEMS = NAV_ITEMS.filter((item) =>
+  ['/play', '/puzzles', '/online', '/learn', '/profile'].includes(item.to),
+);
 
 function pageTitle(pathname: string): string {
   if (pathname === '/') return 'Главная';
+  if (pathname.startsWith('/dashboard')) return 'Дашборд';
   if (pathname.startsWith('/play')) return 'Играть';
   if (pathname.startsWith('/game')) return 'Партия';
+  if (pathname.startsWith('/online')) return 'Онлайн-игра';
   if (pathname.startsWith('/puzzles')) return 'Задачи';
   if (pathname.startsWith('/learn/openings/')) return 'Дебют';
   if (pathname.startsWith('/learn/tactics/')) return 'Тактика';
   if (pathname.startsWith('/learn')) return 'Обучение';
+  if (pathname.startsWith('/analysis')) return 'Разбор партии';
+  if (pathname.startsWith('/profile')) return 'Профиль';
   if (pathname.startsWith('/customize')) return 'Стиль';
   return 'Chessyfy';
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 }
 
 interface AppShellProps {
@@ -49,15 +63,17 @@ export function AppShell({ effectiveMode }: AppShellProps) {
   const location = useLocation();
   const soundEnabled = useSettings((s) => s.soundEnabled);
   const updateSetting = useSettings((s) => s.update);
-  const mode = useSettings((s) => s.mode);
   const streak = useProgress((s) => s.currentStreak);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const user = useAuth((s) => s.user);
+  const token = useAuth((s) => s.token);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   const title = pageTitle(location.pathname);
+  const isPlay = location.pathname === '/play' || location.pathname.startsWith('/game');
+  const avatarText = user ? initials(user.displayName || user.username) || 'Ш' : '';
 
   const toggleTheme = () => {
     const next = effectiveMode === 'dark' ? 'light' : 'dark';
@@ -126,22 +142,26 @@ export function AppShell({ effectiveMode }: AppShellProps) {
               variant="standard"
               onClick={toggleTheme}
             />
-            <button
-              type="button"
-              className="avatar-btn"
-              aria-label="Открыть профиль и достижения"
-              onClick={() => setProfileOpen(true)}
+            <Link
+              to="/profile"
+              className={`account-chip ${token && user ? 'is-authed' : ''}`}
+              aria-label={user ? `Профиль: ${user.displayName}` : 'Войти или зарегистрироваться'}
+              title={user ? `Профиль: ${user.displayName}` : 'Войти или зарегистрироваться'}
             >
-              <Icon name="User" size={19} />
-            </button>
+              <span className="account-chip__avatar">
+                {user ? avatarText : <Icon name="User" size={18} />}
+              </span>
+              {user && <span className="account-chip__name">{user.displayName}</span>}
+              {!user && <span className="account-chip__name">Войти</span>}
+            </Link>
           </div>
         </header>
 
-        <main className={`page ${location.pathname === '/play' ? 'page--play' : ''}`} key={location.pathname}>
+        <main className={`page ${isPlay ? 'page--play' : ''}`} key={location.pathname}>
           <Outlet />
         </main>
 
-        {location.pathname !== '/play' && (
+        {!isPlay && (
           <footer className="app-footer">
             <span>Chessyfy — играй, решай, расти.</span>
             <span className="app-footer__dot">•</span>
@@ -167,151 +187,6 @@ export function AppShell({ effectiveMode }: AppShellProps) {
           </NavLink>
         ))}
       </nav>
-
-      <ProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
-      {mode === 'system' && <span className="sr-only">Тема следует системной настройке</span>}
     </div>
-  );
-}
-
-function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const progress = useProgress();
-  const resetProgress = useProgress((s) => s.resetProgress);
-  const [confirming, setConfirming] = useState(false);
-
-  useEffect(() => {
-    if (!open) setConfirming(false);
-  }, [open]);
-
-  const openingsDone = useMemo(() => Object.values(progress.openings).filter((p) => p.completed).length, [progress.openings]);
-  const tacticsDone = useMemo(() => Object.values(progress.tactics).filter((p) => p.completed).length, [progress.tactics]);
-  const openingPct = OPENINGS.length > 0 ? openingsDone / OPENINGS.length : 0;
-  const tacticPct = TACTICS.length > 0 ? tacticsDone / TACTICS.length : 0;
-
-  const achievements = [
-    { id: 'first-game', icon: 'Gamepad2', title: 'Первая партия', desc: 'Сыграйте партию', done: progress.gamesPlayed >= 1 },
-    { id: 'first-win', icon: 'Trophy', title: 'Первая победа', desc: 'Обыграйте бота или друга', done: progress.wins >= 1 },
-    { id: 'puzzle-10', icon: 'Puzzle', title: 'Разминка', desc: 'Решите 10 задач', done: progress.puzzlesSolved >= 10 },
-    { id: 'streak-3', icon: 'Flame', title: 'В ударе', desc: 'Серия из 3 дней', done: progress.bestStreak >= 3 },
-    { id: 'puzzle-100', icon: 'Medal', title: 'Марафонец', desc: 'Решите 100 задач', done: progress.puzzlesSolved >= 100 },
-    { id: 'openings-3', icon: 'BookOpen', title: 'Дебютант', desc: 'Пройдите 3 дебюта', done: openingsDone >= 3 },
-    { id: 'tactics-3', icon: 'Brain', title: 'Тактик', desc: 'Пройдите 3 урока тактики', done: tacticsDone >= 3 },
-    { id: 'rush-10', icon: 'Timer', title: 'Скорострел', desc: '10 задач в раше', done: progress.rushBest >= 10 },
-  ];
-
-  const unlocked = achievements.filter((a) => a.done).length;
-
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title="Твой профиль"
-      subtitle="Прогресс хранится в этом браузере"
-      icon="User"
-      size="lg"
-    >
-      <div className="profile">
-        <div className="profile__head">
-          <div className="profile__avatar">
-            <Icon name="User" size={34} />
-          </div>
-          <div>
-            <h3 className="profile__name">Шахматист Chessyfy</h3>
-            <p className="profile__meta">
-              Рейтинг задач <strong>{progress.puzzleRating}</strong> · лучшая серия <strong>{progress.bestStreak}</strong>
-            </p>
-          </div>
-        </div>
-
-        <div className="profile__stats">
-          <div className="stat-tile">
-            <span className="stat-tile__value">{progress.gamesPlayed}</span>
-            <span className="stat-tile__label">партий</span>
-          </div>
-          <div className="stat-tile">
-            <span className="stat-tile__value">{progress.wins}</span>
-            <span className="stat-tile__label">побед</span>
-          </div>
-          <div className="stat-tile">
-            <span className="stat-tile__value">{progress.puzzlesSolved}</span>
-            <span className="stat-tile__label">задач решено</span>
-          </div>
-          <div className="stat-tile">
-            <span className="stat-tile__value">{progress.rushBest}</span>
-            <span className="stat-tile__label">рекорд раша</span>
-          </div>
-        </div>
-
-        <div className="profile__courses">
-          <Card variant="outlined" className="profile-course">
-            <ProgressRing value={openingPct} size={54} label={`${Math.round(openingPct * 100)}%`} />
-            <div>
-              <strong>Дебюты</strong>
-              <span>
-                {openingsDone} из {OPENINGS.length} пройдено
-              </span>
-            </div>
-          </Card>
-          <Card variant="outlined" className="profile-course">
-            <ProgressRing value={tacticPct} size={54} label={`${Math.round(tacticPct * 100)}%`} color="var(--md-sys-color-tertiary)" />
-            <div>
-              <strong>Тактика</strong>
-              <span>
-                {tacticsDone} из {TACTICS.length} пройдено
-              </span>
-            </div>
-          </Card>
-        </div>
-
-        <div className="profile__section-head">
-          <h3>Достижения</h3>
-          <span>
-            {unlocked} из {achievements.length}
-          </span>
-        </div>
-        <div className="achievements">
-          {achievements.map((item) => (
-            <div key={item.id} className={`achievement ${item.done ? 'is-unlocked' : ''}`}>
-              <span className="achievement__icon">
-                <Icon name={item.icon} size={20} />
-              </span>
-              <div>
-                <strong>{item.title}</strong>
-                <span>{item.desc}</span>
-              </div>
-              {item.done && <Icon name="BadgeCheck" size={18} className="achievement__check" />}
-            </div>
-          ))}
-        </div>
-
-        <div className="profile__danger">
-          {confirming ? (
-            <>
-              <span>Сбросить весь прогресс, достижения и рейтинг?</span>
-              <div className="profile__danger-actions">
-                <Button variant="text" size="sm" onClick={() => setConfirming(false)}>
-                  Отмена
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  icon="Trash2"
-                  onClick={() => {
-                    resetProgress();
-                    setConfirming(false);
-                  }}
-                >
-                  Да, сбросить
-                </Button>
-              </div>
-            </>
-          ) : (
-            <Button variant="text" size="sm" icon="Trash2" onClick={() => setConfirming(true)}>
-              Сбросить прогресс
-            </Button>
-          )}
-        </div>
-      </div>
-    </Dialog>
   );
 }

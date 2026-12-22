@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { Chess, type Move, type Square } from 'chess.js';
-import { TIME_CONTROLS, estimateBotElo, resolveBotTuning } from '../data/bots';
+import { TIME_CONTROLS, estimateBotElo, getBotProfile, resolveBotTuning } from '../data/bots';
 import { requestBotMove } from '../lib/botClient';
 import { quickEval } from '../lib/engine';
 import { sound, type PackId, type SoundName } from '../lib/sound';
+import { useAuth } from './useAuth';
+import { createGameId, useGames } from './useGames';
 import { useProgress } from './useProgress';
 import { useSettings } from './useSettings';
 import type { BotLevel, BotTuning, Color, GameMode, GameResult, TimeControlId } from '../types';
@@ -563,8 +565,49 @@ export interface RecordResult {
 export function recordFinishedGame(gameId: number, mode: GameMode, outcome: Outcome): RecordResult {
   if (recordedGameId === gameId) return { first: false, win: false };
   recordedGameId = gameId;
+  const state = useGame.getState();
+  const chess = chessRef.current;
+  const history = chess.history({ verbose: true });
+  const playerColor = state.playerColor;
+  const isDraw = outcome.result.includes('½');
+  const whiteWon = outcome.result === '1-0';
+  const result: GameResult = isDraw
+    ? 'draw'
+    : mode === 'bot'
+      ? outcome.tone === 'win'
+        ? 'win'
+        : 'loss'
+      : playerColor === 'w'
+        ? whiteWon
+          ? 'win'
+          : 'loss'
+        : whiteWon
+          ? 'loss'
+          : 'win';
+  const profile = getBotProfile(state.config.profileId);
+  const record = {
+    id: createGameId(),
+    mode,
+    opponent: mode === 'bot' ? profile.name : 'Локальная игра',
+    playerColor,
+    result,
+    reason: outcome.subtitle,
+    pgn: chess.pgn(),
+    finalFen: chess.fen(),
+    moves: history.map((move) => ({
+      san: move.san,
+      from: move.from,
+      to: move.to,
+      promotion: move.promotion,
+      color: move.color,
+    })),
+    createdAt: new Date().toISOString(),
+  };
+  useGames.getState().addGame(record);
+  if (useAuth.getState().token) {
+    void useAuth.getState().saveGame(record);
+  }
   if (mode !== 'bot') return { first: true, win: false };
-  const result: GameResult = outcome.tone === 'win' ? 'win' : outcome.tone === 'loss' ? 'loss' : 'draw';
   useProgress.getState().recordGame(result);
   return { first: true, win: result === 'win' };
 }

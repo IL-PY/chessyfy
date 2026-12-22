@@ -3,24 +3,33 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { WebSocket } from 'ws';
 import { createApp } from '../src/app.js';
+import { createRealtimeServer } from '../src/realtime.js';
 import { createStore } from '../src/store.js';
+import { createUserStore } from '../src/userStore.js';
 
 const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chessyfy-test-'));
 let server;
 let baseUrl;
+let realtime;
+let userStore;
 
 before(async () => {
   const store = createStore({ storageDir });
-  const app = createApp(store);
+  userStore = createUserStore({ storageDir });
+  const app = createApp(store, userStore);
   await new Promise((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
   });
+  realtime = createRealtimeServer({ server, userStore });
   const { port } = server.address();
   baseUrl = `http://127.0.0.1:${port}`;
 });
 
 after(async () => {
+  for (const ws of realtime.wss.clients) ws.terminate();
+  await new Promise((resolve) => realtime.wss.close(() => resolve()));
   await new Promise((resolve) => server.close(resolve));
   fs.rmSync(storageDir, { recursive: true, force: true });
 });
@@ -100,5 +109,159 @@ describe('Chessyfy API', () => {
 
     const board = await (await fetch(`${baseUrl}/api/leaderboard?mode=rush`)).json();
     assert.equal(board.entries[0].score, 42);
+  });
+
+  it('registers, logs in and syncs progress with token auth', async () => {
+    const register = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'tester', password: 'secret123', displayName: 'Тестер' }),
+    });
+    assert.equal(register.status, 201);
+    const auth = await register.json();
+    assert.ok(auth.token.length > 20);
+    assert.equal(auth.user.displayName, 'Тестер');
+
+    const duplicate = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'tester', password: 'secret123' }),
+    });
+    assert.equal(duplicate.status, 400);
+
+    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'tester', password: 'wrong' }),
+    });
+    assert.equal(badLogin.status, 401);
+
+    const headers = { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' };
+    const me = await (await fetch(`${baseUrl}/api/auth/me`, { headers })).json();
+    assert.equal(me.user.username, 'tester');
+
+    const synced = await (
+      await fetch(`${baseUrl}/api/profile/sync`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          progress: {
+            gamesPlayed: 4,
+            wins: 3,
+            puzzlesSolved: 12,
+            puzzleRating: 1310,
+            activity: { '2026-12-22': 5 },
+            ratingHistory: [{ date: '2026-12-22', puzzle: 1310 }],
+          },
+        }),
+      })
+    ).json();
+    assert.equal(synced.user.stats.gamesPlayed, 4);
+    assert.equal(synced.user.stats.puzzlesSolved, 12);
+    assert.equal(synced.user.stats.activity['2026-12-22'], 5);
+
+    const saved = await (
+      await fetch(`${baseUrl}/api/games`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          game: {
+            mode: 'bot',
+            opponent: 'Лис',
+            playerColor: 'w',
+            result: 'win',
+            reason: 'Мат',
+            pgn: '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#',
+            finalFen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 4 4',
+            moves: [
+              { san: 'e4', from: 'e2', to: 'e4', color: 'w' },
+              { san: 'e5', from: 'e7', to: 'e5', color: 'b' },
+            ],
+          },
+        }),
+      })
+    ).json();
+    assert.ok(saved.game.id);
+    const gameId = saved.game.id;
+    const one = await (await fetch(`${baseUrl}/api/games/${gameId}`, { headers })).json();
+    assert.equal(one.game.opponent, 'Лис');
+    const analyzed = await (
+      await fetch(`${baseUrl}/api/games/${gameId}/analysis`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ analysis: { moves: [], summary: { white: { brilliant: 1 }, black: { brilliant: 0 } } } }),
+      })
+    ).json();
+    assert.equal(analyzed.user.stats.analysesCount, 1);
+    assert.equal(analyzed.user.stats.brilliantMoves, 1);
+  });
+
+  it('plays an online game between two friends over WebSocket', async () => {
+    const reg = async (username) =>
+      (
+        await fetch(`${baseUrl}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password: 'secret123', displayName: username }),
+        })
+      ).json();
+    const a = await reg('online_a');
+    const b = await reg('online_b');
+    const open = (token) =>
+      new Promise((resolve, reject) => {
+        const ws = new WebSocket(`${baseUrl.replace('http', 'ws')}/ws`);
+        const inbox = [];
+        ws.on('message', (raw) => {
+          const msg = JSON.parse(String(raw));
+          inbox.push(msg);
+          if (msg.type === 'auth_ok') resolve({ ws, inbox });
+        });
+        ws.on('error', reject);
+        ws.on('open', () => ws.send(JSON.stringify({ type: 'auth', token })));
+      });
+    const waitFor = (inbox, type, timeout = 3000, from = 0) =>
+      new Promise((resolve, reject) => {
+        const started = Date.now();
+        const tick = () => {
+          const found = inbox.slice(from).find((msg) => msg.type === type);
+          if (found) return resolve(found);
+          if (Date.now() - started > timeout) return reject(new Error(`timeout waiting for ${type}`));
+          setTimeout(tick, 20);
+        };
+        tick();
+      });
+
+    const wa = await open(a.token);
+    const wb = await open(b.token);
+    wa.ws.send(JSON.stringify({ type: 'create_room' }));
+    const created = await waitFor(wa.inbox, 'room_created');
+    wb.ws.send(JSON.stringify({ type: 'join_room', code: created.code }));
+    const joined = await waitFor(wb.inbox, 'room_joined');
+    assert.equal(joined.color, 'b');
+    await waitFor(wa.inbox, 'room_update');
+
+    wa.ws.send(JSON.stringify({ type: 'move', code: created.code, from: 'f2', to: 'f3' }));
+    const move = await waitFor(wb.inbox, 'move_made');
+    assert.equal(move.move.san, 'f3');
+    assert.equal(move.turn, 'b');
+
+    // Fool's mate: 1...e5 2.g4 Qh4#
+    const aIndex = wa.inbox.length;
+    wb.ws.send(JSON.stringify({ type: 'move', code: created.code, from: 'e7', to: 'e5' }));
+    await waitFor(wa.inbox, 'move_made', 3000, aIndex);
+    const bIndex = wb.inbox.length;
+    wa.ws.send(JSON.stringify({ type: 'move', code: created.code, from: 'g2', to: 'g4' }));
+    await waitFor(wb.inbox, 'move_made', 3000, bIndex);
+    const overIndex = wa.inbox.length;
+    wb.ws.send(JSON.stringify({ type: 'move', code: created.code, from: 'd8', to: 'h4' }));
+    const over = await waitFor(wa.inbox, 'game_over', 3000, overIndex);
+    assert.equal(over.result, '0-1');
+    assert.ok(over.game && over.game.id);
+    assert.equal(over.game.result, 'loss');
+    assert.equal(over.user.stats.onlineGames, 1);
+    assert.equal(over.user.stats.losses, 1);
+
+    wa.ws.close();
+    wb.ws.close();
   });
 });

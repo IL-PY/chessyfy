@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { GameResult, PuzzleMode } from '../types';
+import type { GameResult, PuzzleMode, RatingPoint } from '../types';
 
 export function localDateKey(date = new Date()): string {
   const y = date.getFullYear();
@@ -39,6 +39,8 @@ export interface ProgressData {
   tactics: Record<string, LessonProgress>;
   lastOpeningId: string | null;
   lastTacticId: string | null;
+  activity: Record<string, number>;
+  ratingHistory: RatingPoint[];
 }
 
 export const DEFAULT_PROGRESS: ProgressData = {
@@ -60,6 +62,8 @@ export const DEFAULT_PROGRESS: ProgressData = {
   tactics: {},
   lastOpeningId: null,
   lastTacticId: null,
+  activity: {},
+  ratingHistory: [],
 };
 
 interface ProgressStore extends ProgressData {
@@ -79,12 +83,16 @@ export const useProgress = create<ProgressStore>()(
       ...DEFAULT_PROGRESS,
 
       recordGame: (result) =>
-        set((state) => ({
-          gamesPlayed: state.gamesPlayed + 1,
-          wins: state.wins + (result === 'win' ? 1 : 0),
-          draws: state.draws + (result === 'draw' ? 1 : 0),
-          losses: state.losses + (result === 'loss' ? 1 : 0),
-        })),
+        set((state) => {
+          const today = localDateKey();
+          return {
+            gamesPlayed: state.gamesPlayed + 1,
+            wins: state.wins + (result === 'win' ? 1 : 0),
+            draws: state.draws + (result === 'draw' ? 1 : 0),
+            losses: state.losses + (result === 'loss' ? 1 : 0),
+            activity: { ...state.activity, [today]: (state.activity[today] ?? 0) + 1 },
+          };
+        }),
 
       recordPuzzle: (puzzleRating, success, firstTry, mode, puzzleId) => {
         const state = get();
@@ -116,6 +124,12 @@ export const useProgress = create<ProgressStore>()(
           dailySolved[today] = true;
         }
 
+        const history = new Map((state.ratingHistory ?? []).map((entry) => [entry.date, { ...entry }]));
+        const point = history.get(today) ?? { date: today };
+        point.puzzle = after;
+        history.set(today, point);
+        const ratingHistory = [...history.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-400);
+
         set({
           puzzleRating: after,
           puzzlesSolved: state.puzzlesSolved + (success ? 1 : 0),
@@ -125,6 +139,8 @@ export const useProgress = create<ProgressStore>()(
           solvedTodayDate,
           solvedTodayCount,
           dailySolved,
+          activity: { ...(state.activity ?? {}), [today]: ((state.activity ?? {})[today] ?? 0) + 1 },
+          ratingHistory,
         });
         return { ratingBefore: before, ratingAfter: after };
       },
