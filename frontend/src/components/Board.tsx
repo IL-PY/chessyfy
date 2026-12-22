@@ -476,10 +476,13 @@ export function Board({
         onPointerUp={(event) => finishDrag(event, false)}
         onPointerCancel={(event) => finishDrag(event, true)}
         onKeyDown={handleKeyDown}
-        onFocus={() => {
-          if (interactive) setKeyboardActive(true);
+        onFocus={(event) => {
+          // Mouse/touch clicks focus the grid too, but the keyboard cursor ring
+          // should only appear when the board was reached with the keyboard.
+          if (interactive && event.currentTarget.matches(':focus-visible')) setKeyboardActive(true);
         }}
         onBlur={() => setKeyboardActive(false)}
+        onDragStart={(event) => event.preventDefault()}
       >
         <div className="board-squares">{cells}</div>
         {renderArrows()}

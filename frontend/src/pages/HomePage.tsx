@@ -410,17 +410,17 @@ export function HomePage() {
               </span>
               <h3>Стиль под себя</h3>
               <p>
-                {PIECE_SETS.length} наборов фигур, {BOARD_THEMES.length} тем доски, 5 звуковых пакетов, живые цвета
-                Material 3, анимации и фон — всё меняется мгновенно и сохраняется в браузере.
+                {PIECE_SETS.length} наборов форм фигур, {BOARD_THEMES.length} тем доски, 5 звуковых пакетов, живые
+                цвета Material 3, анимации и фон — всё меняется мгновенно и сохраняется в браузере.
               </p>
               <div className="piece-strip" aria-hidden="true">
-                {PIECE_SETS.slice(0, 6).map((set) => (
+                {PIECE_SETS.map((set) => (
                   <span key={set.id} className="piece-strip__item" title={set.name}>
-                    <Piece type="n" color={set.id === 'classic' || set.id === 'sakura' ? 'w' : 'w'} setId={set.id} />
+                    <Piece type="n" color="w" setId={set.id} />
                   </span>
                 ))}
                 <span className="piece-strip__item piece-strip__item--dark">
-                  <Piece type="k" color="b" setId="crown" />
+                  <Piece type="k" color="b" setId="neo" />
                 </span>
               </div>
               <Button magnetic icon="Palette" onClick={() => navigate('/customize')}>

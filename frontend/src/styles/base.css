@@ -9,6 +9,7 @@ html {
   background: var(--color-page);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -62,6 +63,32 @@ textarea {
 
 button {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Clicking icons, pieces and other visual controls must never look like
+   selecting text or following a link: no selection highlight, no native
+   image drag, no tap flash and no mouse focus ring. Keyboard focus stays. */
+button,
+a,
+[role='button'],
+[role='grid'],
+svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button svg,
+a svg,
+[role='button'] svg {
+  pointer-events: none;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) {
+  outline: none;
 }
 
 img,

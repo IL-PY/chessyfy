@@ -352,7 +352,7 @@ export function CustomizePage() {
               <span className="settings-card__icon"><Icon name="Shapes" size={24} /></span>
               <div>
                 <h3>Шахматные фигуры</h3>
-                <p>{PIECE_SETS.length} авторских наборов — от классики до неона</p>
+                <p>{PIECE_SETS.length} наборов форм — от нео в духе Chess.com до пикселя и кристалла</p>
               </div>
             </div>
 
@@ -376,6 +376,7 @@ export function CustomizePage() {
                       {set.name}
                       {selected && <Icon name="CheckCircle2" size={15} />}
                     </span>
+                    <span className="piece-set-option__note">{set.note}</span>
                   </button>
                 );
               })}

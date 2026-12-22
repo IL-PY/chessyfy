@@ -4657,6 +4657,13 @@ html[data-mode='light'] .preview-card__badge {
   color: var(--md-sys-color-primary);
 }
 
+.piece-set-option__note {
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 .sound-pack-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

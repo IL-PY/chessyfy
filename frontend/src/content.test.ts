@@ -8,8 +8,8 @@ import { lineFens, replayUci } from './lib/chess-utils';
 import type { Puzzle } from './types';
 
 describe('opening courses', () => {
-  it('contains 12 unique openings with rich content', () => {
-    expect(OPENINGS.length).toBe(12);
+  it('contains 22 unique openings with rich content', () => {
+    expect(OPENINGS.length).toBe(22);
     expect(new Set(OPENINGS.map((o) => o.id)).size).toBe(OPENINGS.length);
     for (const opening of OPENINGS) {
       expect(opening.name.length).toBeGreaterThan(3);

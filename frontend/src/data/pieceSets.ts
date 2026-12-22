@@ -1,6 +1,10 @@
+import type { PieceShapeId } from './pieceShapes';
+
 export interface PiecePalette {
   fill: string;
   fill2: string;
+  /** Soft shadow tone used by the clipped inner shade. */
+  shade: string;
   stroke: string;
   accent: string;
   rim: string;
@@ -8,12 +12,14 @@ export interface PiecePalette {
 
 export interface PieceSet {
   id: string;
+  /** Geometry family: each set is a distinct form, not just a recolour. */
+  shape: PieceShapeId;
   name: string;
   note: string;
   light: PiecePalette;
   dark: PiecePalette;
   /** Visual filter applied to the piece SVG. */
-  effect: 'soft' | 'glow' | 'classic' | 'glass' | 'flat' | 'outline';
+  effect: 'soft' | 'glow' | 'classic' | 'glass' | 'flat' | 'outline' | 'pixel';
   strokeWidth: number;
 }
 
@@ -23,114 +29,171 @@ const rimDark = 'rgba(255, 255, 255, 0.34)';
 export const PIECE_SETS: PieceSet[] = [
   {
     id: 'neo',
+    shape: 'neo',
     name: 'Нео',
-    note: 'Мягкие градиенты и аметистовый акцент',
+    note: 'Чистый контур и мягкие тени в духе Chess.com',
     effect: 'soft',
-    strokeWidth: 2.2,
-    light: { fill: '#f4ecdc', fill2: '#fffdf7', stroke: '#2b2338', accent: '#7c5cff', rim: rimLight },
-    dark: { fill: '#2a2344', fill2: '#514382', stroke: '#100c1c', accent: '#cdbbff', rim: rimDark },
+    strokeWidth: 3.4,
+    light: {
+      fill: '#f2f0ea',
+      fill2: '#ffffff',
+      shade: '#c7c3b8',
+      stroke: '#4a4a4a',
+      accent: '#b9b5a9',
+      rim: rimLight,
+    },
+    dark: {
+      fill: '#4a4a4a',
+      fill2: '#666666',
+      shade: '#2b2b2b',
+      stroke: '#1b1b1b',
+      accent: '#8e8e8e',
+      rim: 'rgba(255, 255, 255, 0.16)',
+    },
   },
   {
     id: 'classic',
+    shape: 'classic',
     name: 'Классика',
-    note: 'Тёплое дерево и слоновая кость',
+    note: 'Традиционный Стаунтон: тёплое дерево и слоновая кость',
     effect: 'classic',
     strokeWidth: 2.6,
-    light: { fill: '#f2dfb8', fill2: '#fff4d9', stroke: '#4a2f1b', accent: '#b5651d', rim: rimLight },
-    dark: { fill: '#6f4123', fill2: '#96613a', stroke: '#291509', accent: '#f2c47f', rim: rimDark },
+    light: {
+      fill: '#f2dfb8',
+      fill2: '#fff4d9',
+      shade: '#c7a46c',
+      stroke: '#4a2f1b',
+      accent: '#b5651d',
+      rim: rimLight,
+    },
+    dark: {
+      fill: '#6f4123',
+      fill2: '#96613a',
+      shade: '#3a1e0d',
+      stroke: '#291509',
+      accent: '#f2c47f',
+      rim: rimDark,
+    },
   },
   {
-    id: 'neon',
-    name: 'Неон',
-    note: 'Светящиеся контуры и киберпанк',
-    effect: 'glow',
-    strokeWidth: 2.4,
-    light: { fill: '#d9fff8', fill2: '#ffffff', stroke: '#04565a', accent: '#ff4fd8', rim: 'rgba(0, 240, 255, 0.45)' },
-    dark: { fill: '#17142f', fill2: '#332a6b', stroke: '#5ff8ff', accent: '#ff5fe0', rim: 'rgba(255, 79, 216, 0.55)' },
-  },
-  {
-    id: 'wood',
-    name: 'Дерево',
-    note: 'Тёплый орех и клён',
-    effect: 'classic',
-    strokeWidth: 2.4,
-    light: { fill: '#efcf98', fill2: '#ffe6bb', stroke: '#5a3515', accent: '#a8642a', rim: rimLight },
-    dark: { fill: '#74441f', fill2: '#9b6236', stroke: '#2d1708', accent: '#f4c98a', rim: rimDark },
-  },
-  {
-    id: 'minimal',
-    name: 'Минимал',
-    note: 'Чистые формы, тонкий контур',
-    effect: 'flat',
-    strokeWidth: 1.8,
-    light: { fill: '#ffffff', fill2: '#f4f5f7', stroke: '#1c1d22', accent: '#5b5fef', rim: rimLight },
-    dark: { fill: '#191a1f', fill2: '#2c2e36', stroke: '#f7f8fa', accent: '#8f93ff', rim: 'rgba(255,255,255,0.22)' },
-  },
-  {
-    id: 'glass',
-    name: 'Стекло',
-    note: 'Полупрозрачный лёд и блики',
-    effect: 'glass',
-    strokeWidth: 2.2,
-    light: { fill: '#dcefff', fill2: '#ffffff', stroke: '#3c5a78', accent: '#3fb8ff', rim: rimLight },
-    dark: { fill: '#29446e', fill2: '#547bb5', stroke: '#0b1a30', accent: '#9be7ff', rim: rimDark },
-  },
-  {
-    id: 'crown',
-    name: 'Корона',
-    note: 'Золото и королевский пурпур',
-    effect: 'soft',
-    strokeWidth: 2.2,
-    light: { fill: '#ffe9b0', fill2: '#fff7dd', stroke: '#4b2e00', accent: '#c99700', rim: rimLight },
-    dark: { fill: '#3a1f66', fill2: '#6538ab', stroke: '#1a0a33', accent: '#ffd76a', rim: rimDark },
-  },
-  {
-    id: 'mono',
-    name: 'Монохром',
-    note: 'Графика в два цвета',
+    id: 'outline',
+    shape: 'outline',
+    name: 'Контур',
+    note: 'Графичные линии без объёма — лёгкий полупрозрачный залив',
     effect: 'outline',
-    strokeWidth: 2.2,
-    light: { fill: '#fafafa', fill2: '#e6e6e6', stroke: '#0f0f0f', accent: '#0f0f0f', rim: rimLight },
-    dark: { fill: '#151515', fill2: '#303030', stroke: '#fafafa', accent: '#fafafa', rim: 'rgba(255,255,255,0.28)' },
+    strokeWidth: 4,
+    light: {
+      fill: '#f7f5ef',
+      fill2: '#ffffff',
+      shade: 'transparent',
+      stroke: '#22232a',
+      accent: '#22232a',
+      rim: 'transparent',
+    },
+    dark: {
+      fill: '#22232c',
+      fill2: '#2c2e3a',
+      shade: 'transparent',
+      stroke: '#f6f4ee',
+      accent: '#f6f4ee',
+      rim: 'transparent',
+    },
   },
   {
-    id: 'sakura',
-    name: 'Сакура',
-    note: 'Нежные лепестки и слива',
-    effect: 'soft',
-    strokeWidth: 2.2,
-    light: { fill: '#ffe4ee', fill2: '#fff7fa', stroke: '#6d2a4a', accent: '#ff6f9f', rim: rimLight },
-    dark: { fill: '#5a2547', fill2: '#8f3f74', stroke: '#2b0e21', accent: '#ffc2da', rim: rimDark },
+    id: 'glyph',
+    shape: 'glyph',
+    name: 'Силуэт',
+    note: 'Смелые формы с вырезами-негативами',
+    effect: 'flat',
+    strokeWidth: 2,
+    light: {
+      fill: '#f6f2e8',
+      fill2: '#fffdf7',
+      shade: '#d5cfc0',
+      stroke: '#25262d',
+      accent: '#25262d',
+      rim: rimLight,
+    },
+    dark: {
+      fill: '#2b2d36',
+      fill2: '#424654',
+      shade: '#191b21',
+      stroke: '#0c0d11',
+      accent: '#d8dae2',
+      rim: 'rgba(255, 255, 255, 0.2)',
+    },
   },
   {
-    id: 'ocean',
-    name: 'Океан',
-    note: 'Морская пена и глубина',
-    effect: 'soft',
-    strokeWidth: 2.2,
-    light: { fill: '#d8f8f1', fill2: '#ffffff', stroke: '#083b4a', accent: '#0d9488', rim: rimLight },
-    dark: { fill: '#0b3b5a', fill2: '#17618f', stroke: '#041a2b', accent: '#6fe3ff', rim: rimDark },
+    id: 'pixel',
+    shape: 'pixel',
+    name: 'Пиксель',
+    note: 'Ретро 8-бит: фигуры из пиксельных блоков',
+    effect: 'pixel',
+    strokeWidth: 0,
+    light: {
+      fill: '#f2efe6',
+      fill2: '#ffffff',
+      shade: '#b7b0a0',
+      stroke: '#1d1e24',
+      accent: '#1d1e24',
+      rim: rimLight,
+    },
+    dark: {
+      fill: '#3c404a',
+      fill2: '#5c6270',
+      shade: '#23252c',
+      stroke: '#0d0e12',
+      accent: '#d7dae3',
+      rim: 'rgba(255, 255, 255, 0.2)',
+    },
   },
   {
-    id: 'terracotta',
-    name: 'Терракота',
-    note: 'Тёплая глина и охра',
-    effect: 'classic',
+    id: 'facet',
+    shape: 'facet',
+    name: 'Кристалл',
+    note: 'Огранённые грани и геометрия',
+    effect: 'glass',
     strokeWidth: 2.4,
-    light: { fill: '#f8d9c0', fill2: '#fff0e2', stroke: '#5e2d16', accent: '#c2602a', rim: rimLight },
-    dark: { fill: '#8a3d25', fill2: '#b3593a', stroke: '#351308', accent: '#ffc58f', rim: rimDark },
-  },
-  {
-    id: 'indigo',
-    name: 'Индиго',
-    note: 'Глубокий синий и серебро',
-    effect: 'glow',
-    strokeWidth: 2.2,
-    light: { fill: '#e2e8ff', fill2: '#ffffff', stroke: '#1c2a5e', accent: '#4666ff', rim: rimLight },
-    dark: { fill: '#1e2c66', fill2: '#3c53a8', stroke: '#0a1233', accent: '#b7c8ff', rim: 'rgba(160, 190, 255, 0.5)' },
+    light: {
+      fill: '#e8f4ff',
+      fill2: '#ffffff',
+      shade: '#a9c4e6',
+      stroke: '#22354f',
+      accent: '#5b8fd6',
+      rim: 'rgba(20, 40, 70, 0.35)',
+    },
+    dark: {
+      fill: '#24406b',
+      fill2: '#3f6aa8',
+      shade: '#152846',
+      stroke: '#0a1528',
+      accent: '#9fd2ff',
+      rim: 'rgba(160, 210, 255, 0.4)',
+    },
   },
 ];
 
+/** Old palette-based ids saved in localStorage keep working after the redesign. */
+const LEGACY_SET_IDS: Record<string, string> = {
+  wood: 'classic',
+  terracotta: 'classic',
+  minimal: 'outline',
+  mono: 'outline',
+  neon: 'glyph',
+  indigo: 'glyph',
+  glass: 'facet',
+  ocean: 'facet',
+  crown: 'neo',
+  sakura: 'neo',
+};
+
 export function getPieceSet(id: string): PieceSet {
-  return PIECE_SETS.find((s) => s.id === id) ?? PIECE_SETS[0];
+  const direct = PIECE_SETS.find((s) => s.id === id);
+  if (direct) return direct;
+  const migrated = LEGACY_SET_IDS[id];
+  if (migrated) {
+    const match = PIECE_SETS.find((s) => s.id === migrated);
+    if (match) return match;
+  }
+  return PIECE_SETS[0];
 }

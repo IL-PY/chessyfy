@@ -198,6 +198,8 @@ export function Icon({ name, size = 22, strokeWidth = 2, className = '', filled 
       className={className}
       fill={filled ? 'currentColor' : 'none'}
       aria-hidden="true"
+      focusable="false"
+      onDragStart={(event) => event.preventDefault()}
     />
   );
 }

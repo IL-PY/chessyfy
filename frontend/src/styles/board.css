@@ -330,6 +330,10 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
   transition: filter 0.25s ease, opacity 0.25s ease;
   filter: drop-shadow(0 0 0.7px var(--p-rim)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.36));
 }
@@ -361,6 +365,11 @@
 
 .piece-effect--outline {
   filter: none;
+}
+
+.piece-effect--pixel {
+  filter: drop-shadow(0 0 0.7px var(--p-stroke)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.34));
+  image-rendering: pixelated;
 }
 
 /* ----------------------------- Board overlays ----------------------------- */
