@@ -271,6 +271,29 @@ export function createUserStore(options = {}) {
     return { user: publicUser(user) };
   }
 
+  function changePassword(userId, currentToken, { currentPassword, newPassword } = {}) {
+    const user = state.users.find((item) => item.id === userId);
+    if (!user) return { error: 'Пользователь не найден' };
+    if (typeof currentPassword !== 'string' || !verifyPassword(currentPassword, user.salt, user.passwordHash)) {
+      return { error: 'Текущий пароль указан неверно' };
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 72) {
+      return { error: 'Новый пароль должен быть от 6 до 72 символов' };
+    }
+    if (newPassword === currentPassword) {
+      return { error: 'Новый пароль должен отличаться от текущего' };
+    }
+    const salt = randomBytes(16).toString('hex');
+    user.salt = salt;
+    user.passwordHash = hashPassword(newPassword, salt);
+    // Keep the current session alive and sign out every other device.
+    for (const [token, session] of Object.entries(state.sessions)) {
+      if (session.userId === user.id && token !== currentToken) delete state.sessions[token];
+    }
+    persist();
+    return { ok: true, user: publicUser(user) };
+  }
+
   function syncProgress(userId, snapshot = {}) {
     const user = state.users.find((item) => item.id === userId);
     if (!user) return { error: 'Пользователь не найден' };
@@ -410,6 +433,7 @@ export function createUserStore(options = {}) {
     getUserByToken,
     getPublicUserById: (id) => publicUser(state.users.find((user) => user.id === id) ?? null),
     updateProfile,
+    changePassword,
     syncProgress,
     addGame,
     getGame,

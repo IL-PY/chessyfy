@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
   AccountApiError,
+  changePasswordApi,
   fetchMe,
   loginAccount,
   logoutAccount,
@@ -28,6 +29,7 @@ interface AuthState {
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   updateProfile: (displayName: string) => Promise<boolean>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   syncProgress: () => Promise<void>;
   saveGame: (game: Partial<UserGame>) => Promise<UserGame | null>;
   saveAnalysis: (gameId: string, analysis: GameAnalysis) => Promise<UserGame | null>;
@@ -136,6 +138,20 @@ export const useAuth = create<AuthState>()(
         set({ busy: true, error: null });
         try {
           const { user } = await updateProfileApi(token, { displayName });
+          set({ user, busy: false });
+          return true;
+        } catch (error) {
+          set({ busy: false, error: messageOf(error) });
+          return false;
+        }
+      },
+
+      changePassword: async (currentPassword, newPassword) => {
+        const token = get().token;
+        if (!token) return false;
+        set({ busy: true, error: null });
+        try {
+          const { user } = await changePasswordApi(token, { currentPassword, newPassword });
           set({ user, busy: false });
           return true;
         } catch (error) {

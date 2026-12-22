@@ -57,6 +57,15 @@ export function registerAuthRoutes(app, userStore) {
     res.json(result);
   });
 
+  app.post('/api/auth/password', requireAuth, (req, res) => {
+    const result = userStore.changePassword(req.user.id, req.authToken, req.body ?? {});
+    if (result.error) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json(result);
+  });
+
   app.post('/api/profile/sync', requireAuth, (req, res) => {
     const result = userStore.syncProgress(req.user.id, req.body?.progress ?? req.body ?? {});
     if (result.error) {

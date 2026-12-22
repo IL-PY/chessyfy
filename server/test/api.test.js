@@ -196,6 +196,78 @@ describe('Chessyfy API', () => {
     assert.equal(analyzed.user.stats.brilliantMoves, 1);
   });
 
+  it('changes the password and signs out other sessions', async () => {
+    const register = async (username, password) =>
+      (
+        await fetch(`${baseUrl}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        })
+      ).json();
+    const first = await register('pw_user', 'oldpass1');
+    const secondLogin = await (
+      await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'pw_user', password: 'oldpass1' }),
+      })
+    ).json();
+    assert.ok(first.token && secondLogin.token && first.token !== secondLogin.token);
+
+    const headers = { Authorization: `Bearer ${first.token}`, 'Content-Type': 'application/json' };
+    const wrongCurrent = await fetch(`${baseUrl}/api/auth/password`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ currentPassword: 'nope', newPassword: 'newpass1' }),
+    });
+    assert.equal(wrongCurrent.status, 400);
+
+    const tooShort = await fetch(`${baseUrl}/api/auth/password`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ currentPassword: 'oldpass1', newPassword: '123' }),
+    });
+    assert.equal(tooShort.status, 400);
+
+    const same = await fetch(`${baseUrl}/api/auth/password`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ currentPassword: 'oldpass1', newPassword: 'oldpass1' }),
+    });
+    assert.equal(same.status, 400);
+
+    const changed = await fetch(`${baseUrl}/api/auth/password`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ currentPassword: 'oldpass1', newPassword: 'newpass2' }),
+    });
+    assert.equal(changed.status, 200);
+    const payload = await changed.json();
+    assert.equal(payload.ok, true);
+    assert.equal(payload.user.username, 'pw_user');
+
+    const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'pw_user', password: 'oldpass1' }),
+    });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'pw_user', password: 'newpass2' }),
+    });
+    assert.equal(newLogin.status, 200);
+
+    // Current session stays valid, the other one is revoked.
+    assert.equal((await fetch(`${baseUrl}/api/auth/me`, { headers })).status, 200);
+    const otherMe = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${secondLogin.token}` },
+    });
+    assert.equal(otherMe.status, 401);
+  });
+
   it('plays an online game between two friends over WebSocket', async () => {
     const reg = async (username) =>
       (

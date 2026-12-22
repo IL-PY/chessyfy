@@ -21,7 +21,8 @@
 
 ### Аккаунт, онлайн и разбор партий
 - **Регистрация и вход** (логин + пароль, scrypt-хеши, bearer-токены на 30 дней) —
-  прогресс задач, обучений и партии синхронизируются с сервером.
+  прогресс задач, обучений и партии синхронизируются с сервером; в профиле можно
+  сменить пароль (с выходом остальных устройств).
 - **Онлайн-игра с друзьями**: комнаты по 6-символьному коду или ссылке-приглашению,
   ходы в реальном времени через WebSocket, таймер на отключение (45 с), сдача,
   предложение ничьей, реванш с обменом цветами, онлайн-рейтинг Elo (±24, K=24).
@@ -122,7 +123,7 @@ npm run dev              # фронтенд на http://127.0.0.1:5173
 
 ```bash
 npm test                 # 14 тестов frontend (контент, движок)
-npm --prefix server test # 9 тестов API и WebSocket (аккаунты, синхронизация, онлайн-партия)
+npm --prefix server test # 10 тестов API и WebSocket (аккаунты, смена пароля, синхронизация, онлайн-партия)
 npm run build            # tsc + vite build
 ```
 
@@ -167,6 +168,7 @@ python scripts/build_puzzles.py
 | POST | `/api/auth/register` | Регистрация `{ username, password, displayName? }` → `{ token, user }` |
 | POST | `/api/auth/login` | Вход `{ username, password }` → `{ token, user }` |
 | POST | `/api/auth/logout` | Выход (отзыв токена) |
+| POST | `/api/auth/password` | Смена пароля `{ currentPassword, newPassword }` (другие сессии отзываются) |
 | GET | `/api/auth/me` | Текущий пользователь (Bearer-токен) |
 | PATCH | `/api/profile` | Изменить отображаемое имя `{ displayName }` |
 | POST | `/api/profile/sync` | Синхронизировать локальный прогресс `{ progress }` |

@@ -73,6 +73,13 @@ export function updateProfileApi(token: string, patch: { displayName?: string })
   return request<{ user: PublicUser }>('/api/profile', { method: 'PATCH', token, body: patch });
 }
 
+export function changePasswordApi(
+  token: string,
+  payload: { currentPassword: string; newPassword: string },
+): Promise<{ ok: boolean; user: PublicUser }> {
+  return request<{ ok: boolean; user: PublicUser }>('/api/auth/password', { method: 'POST', token, body: payload });
+}
+
 export function syncProgressApi(token: string, progress: Partial<UserStats>): Promise<{ user: PublicUser }> {
   return request<{ user: PublicUser }>('/api/profile/sync', { method: 'POST', token, body: { progress } });
 }

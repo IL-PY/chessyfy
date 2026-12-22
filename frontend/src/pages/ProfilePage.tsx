@@ -203,6 +203,7 @@ export function ProfilePage() {
   const token = useAuth((s) => s.token);
   const logout = useAuth((s) => s.logout);
   const updateProfile = useAuth((s) => s.updateProfile);
+  const changePassword = useAuth((s) => s.changePassword);
   const busy = useAuth((s) => s.busy);
   const authError = useAuth((s) => s.error);
   const clearError = useAuth((s) => s.clearError);
@@ -211,12 +212,69 @@ export function ProfilePage() {
   const games = useGames((s) => s.games);
   const [editOpen, setEditOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState('');
+  const [pwNext, setPwNext] = useState('');
+  const [pwRepeat, setPwRepeat] = useState('');
+  const [pwShow, setPwShow] = useState(false);
+  const [pwLocalError, setPwLocalError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<AchievementFilter>('all');
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     if (editOpen && user) setNameDraft(user.displayName);
   }, [editOpen, user]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const openPasswordDialog = () => {
+    setPwCurrent('');
+    setPwNext('');
+    setPwRepeat('');
+    setPwShow(false);
+    setPwLocalError(null);
+    clearError();
+    setPwOpen(true);
+  };
+
+  const closePasswordDialog = () => {
+    setPwOpen(false);
+    setPwLocalError(null);
+    clearError();
+  };
+
+  const submitPassword = async () => {
+    setPwLocalError(null);
+    if (!pwCurrent) {
+      setPwLocalError('Введите текущий пароль');
+      return;
+    }
+    if (pwNext.length < 6 || pwNext.length > 72) {
+      setPwLocalError('Новый пароль должен быть от 6 до 72 символов');
+      return;
+    }
+    if (pwNext === pwCurrent) {
+      setPwLocalError('Новый пароль должен отличаться от текущего');
+      return;
+    }
+    if (pwNext !== pwRepeat) {
+      setPwLocalError('Пароли не совпадают');
+      return;
+    }
+    const ok = await changePassword(pwCurrent, pwNext);
+    if (ok) {
+      setPwOpen(false);
+      setPwCurrent('');
+      setPwNext('');
+      setPwRepeat('');
+      setNotice('Пароль успешно изменён. Остальные устройства вышли из аккаунта.');
+    }
+  };
 
   const context = useMemo(() => (user ? contextFromUser(user) : contextFromProgress(progress)), [user, progress]);
   if (!context) return null;
@@ -260,6 +318,12 @@ export function ProfilePage() {
 
   return (
     <div className="profile-page">
+      {notice && (
+        <div className="profile-notice" role="status">
+          <Icon name="BadgeCheck" size={19} />
+          <span>{notice}</span>
+        </div>
+      )}
       <Card variant="elevated" className="profile-hero">
         <div className="profile-hero__bg" aria-hidden="true" />
         <div className="profile-hero__main">
@@ -286,6 +350,7 @@ export function ProfilePage() {
             <Button icon="LayoutDashboard" onClick={() => navigate('/dashboard')}>Дашборд</Button>
             <Button variant="tonal" icon="Globe" onClick={() => navigate('/online')}>Играть онлайн</Button>
             <Button variant="outlined" icon="Settings" onClick={() => setEditOpen(true)}>Изменить имя</Button>
+            <Button variant="outlined" icon="Lock" onClick={openPasswordDialog}>Сменить пароль</Button>
             <Button variant="text" icon="LogOut" onClick={() => void logout()}>Выйти</Button>
           </div>
         </div>
@@ -457,6 +522,83 @@ export function ProfilePage() {
           <Button variant="text" size="sm" icon="Trash2" onClick={() => setConfirmReset(true)}>Сбросить прогресс</Button>
         )}
       </Card>
+
+      <Dialog
+        open={pwOpen}
+        onClose={closePasswordDialog}
+        title="Смена пароля"
+        subtitle="После смены остальные устройства выйдут из аккаунта"
+        icon="Lock"
+        size="sm"
+        footer={
+          <>
+            <Button variant="text" onClick={closePasswordDialog}>Отмена</Button>
+            <Button icon="Check" disabled={busy} onClick={() => void submitPassword()}>
+              {busy ? 'Сохраняем…' : 'Сохранить пароль'}
+            </Button>
+          </>
+        }
+      >
+        <div className="password-form">
+          <label className="auth-field">
+            <span>Текущий пароль</span>
+            <div className="auth-input">
+              <Icon name="Lock" size={18} />
+              <input
+                type={pwShow ? 'text' : 'password'}
+                value={pwCurrent}
+                onChange={(event) => setPwCurrent(event.target.value)}
+                autoComplete="current-password"
+                maxLength={72}
+                autoFocus
+              />
+            </div>
+          </label>
+          <label className="auth-field">
+            <span>Новый пароль</span>
+            <div className="auth-input">
+              <Icon name="KeyRound" size={18} />
+              <input
+                type={pwShow ? 'text' : 'password'}
+                value={pwNext}
+                onChange={(event) => setPwNext(event.target.value)}
+                autoComplete="new-password"
+                placeholder="Минимум 6 символов"
+                maxLength={72}
+              />
+            </div>
+          </label>
+          <label className="auth-field">
+            <span>Повторите новый пароль</span>
+            <div className="auth-input">
+              <Icon name="KeyRound" size={18} />
+              <input
+                type={pwShow ? 'text' : 'password'}
+                value={pwRepeat}
+                onChange={(event) => setPwRepeat(event.target.value)}
+                autoComplete="new-password"
+                maxLength={72}
+              />
+              <button
+                type="button"
+                className="auth-input__toggle"
+                onClick={() => setPwShow((v) => !v)}
+                aria-label={pwShow ? 'Скрыть пароли' : 'Показать пароли'}
+              >
+                <Icon name={pwShow ? 'EyeOff' : 'Eye'} size={18} />
+              </button>
+            </div>
+          </label>
+          <p className="password-form__hint">
+            Используйте уникальный пароль, который не применяли на других сайтах. Пароль хранится только в виде хеша.
+          </p>
+          {(pwLocalError || authError) && (
+            <div className="auth-error" role="alert">
+              <Icon name="TriangleAlert" size={18} /> {pwLocalError ?? authError}
+            </div>
+          )}
+        </div>
+      </Dialog>
 
       <Dialog
         open={editOpen}
