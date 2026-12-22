@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from 'react';
+import { CHESSCOM_PIECES } from '../data/pieceAssets';
 import { getPieceGeometry } from '../data/pieceShapes';
 import { getPieceSet } from '../data/pieceSets';
 import type { Color, PieceType } from '../types';
@@ -21,9 +22,31 @@ interface PieceProps {
 export function Piece({ type, color, setId = 'neo', className = '', plain = false }: PieceProps) {
   const set = getPieceSet(setId);
   const palette = color === 'w' ? set.light : set.dark;
-  const geometry = getPieceGeometry(set.shape, type);
   const rawId = useId();
   const gid = `pg-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  if (set.shape === 'chesscom') {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        className={`piece-svg piece-shape--chesscom piece-effect--chesscom ${plain ? 'piece-svg--plain' : ''} ${className}`}
+        aria-hidden="true"
+        focusable="false"
+        onDragStart={(event) => event.preventDefault()}
+      >
+        <image
+          href={CHESSCOM_PIECES[color][type]}
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+          preserveAspectRatio="xMidYMid meet"
+        />
+      </svg>
+    );
+  }
+
+  const geometry = getPieceGeometry(set.shape, type);
   const isPixel = Boolean(geometry.pixel);
   const isOutline = set.effect === 'outline';
   const hasVolume = !isPixel && !isOutline;

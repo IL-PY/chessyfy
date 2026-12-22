@@ -24,6 +24,13 @@ export const THEME_GROUPS = {
   opening: ['opening'],
   attack: ['kingsideAttack', 'queensideAttack', 'exposedKing', 'attackingF2F7'],
   defender: ['capturingDefender', 'removingTheDefender', 'trappedPiece', 'hangingPiece', 'interference', 'clearance', 'intermezzo'],
+  skewer: ['skewer'],
+  trapped: ['trappedPiece', 'hangingPiece'],
+  intermezzo: ['intermezzo'],
+  'discovered-check': ['discoveredCheck'],
+  defense: ['defensiveMove'],
+  'mate-patterns': ['operaMate', 'pillsburysMate', 'epauletteMate', 'arabianMate', 'anastasiaMate', 'bodenMate', 'cornerMate', 'hookMate', 'swallowstailMate'],
+  special: ['enPassant', 'castling', 'underPromotion'],
 };
 
 export const LEVELS = {

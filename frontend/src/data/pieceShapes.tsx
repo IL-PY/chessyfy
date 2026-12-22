@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PieceType } from '../types';
 
-export type PieceShapeId = 'neo' | 'classic' | 'outline' | 'glyph' | 'pixel' | 'facet';
+export type PieceShapeId = 'classic' | 'outline' | 'glyph' | 'pixel' | 'facet';
 
 export interface PieceGeometry {
   /** Main silhouette(s). Inherit the body fill and outline by default. */
@@ -24,178 +24,6 @@ const KING_WINDOW_LEFT =
   'M32.5 44.5 C35 43.2 38 44 39.8 46.2 L42.5 52 C43.2 53.6 42.4 55.3 40.8 55.7 L36.2 57 C34.4 57.5 32.6 56.4 32.2 54.6 L31 47.8 C30.7 46.2 31.3 45 32.5 44.5 Z';
 const KING_WINDOW_RIGHT =
   'M67.5 44.5 C65 43.2 62 44 60.2 46.2 L57.5 52 C56.8 53.6 57.6 55.3 59.2 55.7 L63.8 57 C65.6 57.5 67.4 56.4 67.8 54.6 L69 47.8 C69.3 46.2 68.7 45 67.5 44.5 Z';
-
-/* -------------------------------------------------------------------------- */
-/*                              Neo (Chess.com-like)                          */
-/* -------------------------------------------------------------------------- */
-
-function neoShapes(type: PieceType): PieceGeometry {
-  const base = <path d={NEO_BASE} />;
-
-  switch (type) {
-    case 'p':
-      return {
-        body: (
-          <>
-            <path d="M38.6 42.6 C38.6 40.2 40.6 38.6 43.1 38.6 H56.9 C59.4 38.6 61.4 40.2 61.4 42.6 C61.4 44.6 60.3 46.2 58.4 46.8 C57.9 52 59.6 59 64 65.8 C68.5 72.6 73.6 77 73.6 82.8 C73.6 87.4 70.4 90.6 65.8 90.6 H34.2 C29.6 90.6 26.4 87.4 26.4 82.8 C26.4 77 31.5 72.6 36 65.8 C40.4 59 42.1 52 41.6 46.8 C39.7 46.2 38.6 44.6 38.6 42.6 Z" />
-            <circle cx="50" cy="28" r="13.4" />
-          </>
-        ),
-        details: (
-          <path
-            d="M41.5 22.2 C43.5 18.2 46.5 16 49.6 15.8"
-            fill="none"
-            stroke="var(--p-accent)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.55"
-          />
-        ),
-      };
-    case 'r':
-      return {
-        body: (
-          <>
-            <path d="M33 36.8 H67 C68.4 36.8 69.5 37.8 69.8 39.2 L72 76.4 H28 L30.2 39.2 C30.5 37.8 31.6 36.8 33 36.8 Z" />
-            <path d="M29.5 19.2 C29.5 17.6 30.6 16.4 32.2 16.4 H38.6 C40.2 16.4 41.3 17.6 41.3 19.2 V25.4 H45.6 V19.2 C45.6 17.6 46.7 16.4 48.3 16.4 H51.7 C53.3 16.4 54.4 17.6 54.4 19.2 V25.4 H58.7 V19.2 C58.7 17.6 59.8 16.4 61.4 16.4 H67.8 C69.4 16.4 70.5 17.6 70.5 19.2 L71.8 34.2 C71.9 35.8 70.7 37 69.1 37 H30.9 C29.3 37 28.1 35.8 28.2 34.2 Z" />
-            {base}
-          </>
-        ),
-        details: (
-          <path
-            d="M36 48.5 C40 45.8 44.5 44.8 49 44.8"
-            fill="none"
-            stroke="var(--p-accent)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.4"
-          />
-        ),
-      };
-    case 'n':
-      return {
-        body: (
-          <>
-            <path d="M22 48 C19.5 43 21.5 37 26 33.5 C30 30.5 34.5 27 37.5 21.5 L39.5 9.5 L48.5 15 C55 16.5 61 21 65.5 28.5 C70.5 37 72.5 48 73.5 59 C74.3 68 73 76 70.5 81 H32.5 C30.5 74 31.5 66 35 60 C33.5 55 30 51.5 25.5 49.5 C23.5 48.8 22.3 48.5 22 48 Z" />
-            {base}
-          </>
-        ),
-        details: (
-          <>
-            <path
-              d="M59 24.5 C64.5 32.5 67.5 43.5 67.5 55 C67.5 64 66.5 71.5 64.5 77"
-              fill="none"
-              stroke="var(--p-accent)"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              opacity="0.55"
-            />
-            <path
-              d="M48 38 C43.5 43.5 41 49.5 40.8 56.5"
-              fill="none"
-              stroke="var(--p-accent)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              opacity="0.45"
-            />
-            <circle cx="40.5" cy="33" r="2.8" fill="var(--p-stroke)" stroke="none" />
-            <circle cx="27.5" cy="43.2" r="1.9" fill="var(--p-stroke)" stroke="none" />
-          </>
-        ),
-      };
-    case 'b':
-      return {
-        body: (
-          <>
-            <path d="M50 16.5 C58.5 22.5 67.6 33.2 68 46.5 C68.4 59 62 71 57.5 76.4 H42.5 C38 71 31.6 59 32 46.5 C32.4 33.2 41.5 22.5 50 16.5 Z" />
-            <path
-              d="M53.6 19.2 C49.2 24.8 45.6 31.5 45.6 39 C45.6 43.5 47.8 46.6 52 46.6 H56.4 V41.6 H52.6 C50.6 41.6 49.6 40.4 49.6 38.6 C49.6 32.6 52.2 26.8 56.4 21.8 Z"
-              fill="var(--p-fill)"
-            />
-            <circle cx="50" cy="12.5" r="5.6" />
-            {base}
-          </>
-        ),
-        details: (
-          <path
-            d="M39.5 48 C39 55 41 62 44.5 68"
-            fill="none"
-            stroke="var(--p-accent)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.45"
-          />
-        ),
-      };
-    case 'q':
-      return {
-        body: (
-          <>
-            <path d="M24.5 31.5 L30 76.4 H70 L75.5 31.5 L69.2 46.5 L63 25.5 L56.2 44.8 L50 22.5 L43.8 44.8 L37 25.5 L30.8 46.5 Z" />
-            <circle cx="24.5" cy="30.5" r="5.4" />
-            <circle cx="37.5" cy="23.5" r="4.8" />
-            <circle cx="50" cy="21" r="5.4" />
-            <circle cx="62.5" cy="23.5" r="4.8" />
-            <circle cx="75.5" cy="30.5" r="5.4" />
-            {base}
-          </>
-        ),
-        details: (
-          <>
-            <path
-              d="M33 66 C39 68.5 61 68.5 67 66"
-              fill="none"
-              stroke="var(--p-accent)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              opacity="0.45"
-            />
-            <path
-              d="M44 57 C43 62 42 67 41.5 72"
-              fill="none"
-              stroke="var(--p-accent)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              opacity="0.35"
-            />
-          </>
-        ),
-      };
-    case 'k':
-    default:
-      return {
-        body: (
-          <>
-            <path d="M50 26.5 C45.5 26.5 42 30.2 36.5 30.2 C28.2 30.2 22 36.5 21.2 45.5 C20.4 54.5 25 62.5 33.5 67.2 L38 76.4 H62 L66.5 67.2 C75 62.5 79.6 54.5 78.8 45.5 C78 36.5 71.8 30.2 63.5 30.2 C58 30.2 54.5 26.5 50 26.5 Z" />
-            <path
-              d={KING_WINDOW_LEFT}
-              fill="var(--p-fill)"
-              stroke="var(--p-stroke)"
-              strokeWidth="2.6"
-            />
-            <path
-              d={KING_WINDOW_RIGHT}
-              fill="var(--p-fill)"
-              stroke="var(--p-stroke)"
-              strokeWidth="2.6"
-            />
-            <path d="M45.4 4.5 H54.6 V12 H62 V21 H54.6 V28.5 H45.4 V21 H38 V12 H45.4 Z" />
-            {base}
-          </>
-        ),
-        details: (
-          <path
-            d="M29.5 51 C28.5 56 29.5 61 32 65"
-            fill="none"
-            stroke="var(--p-accent)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.4"
-          />
-        ),
-      };
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /*                              Classic Staunton                              */
@@ -881,7 +709,6 @@ function facetShapes(type: PieceType): PieceGeometry {
 }
 
 const SHAPE_BUILDERS: Record<PieceShapeId, (type: PieceType) => PieceGeometry> = {
-  neo: neoShapes,
   classic: classicShapes,
   outline: outlineShapes,
   glyph: glyphShapes,

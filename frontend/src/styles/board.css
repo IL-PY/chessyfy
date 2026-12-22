@@ -372,6 +372,10 @@
   image-rendering: pixelated;
 }
 
+.piece-effect--chesscom {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.34));
+}
+
 /* ----------------------------- Board overlays ----------------------------- */
 
 .board-skeleton {

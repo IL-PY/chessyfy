@@ -108,8 +108,8 @@ describe('bundled offline puzzle database', () => {
     readFileSync(resolve(process.cwd(), 'public/data/puzzles-lite.json'), 'utf-8'),
   ) as Puzzle[];
 
-  it('contains 900 valid Lichess puzzles', () => {
-    expect(lite.length).toBe(900);
+  it('contains 1500 valid Lichess puzzles', () => {
+    expect(lite.length).toBe(1500);
     expect(new Set(lite.map((p) => p.id)).size).toBe(lite.length);
     for (const puzzle of lite) {
       expect(puzzle.rating).toBeGreaterThanOrEqual(600);

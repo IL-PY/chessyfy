@@ -42,6 +42,8 @@ describe('Chessyfy API', () => {
     assert.equal(body.source, 'api');
     assert.ok(body.levels.easy > 0 && body.levels.expert > 0);
     assert.ok(body.themes.fork > 0 && body.themes.smothered > 0);
+    assert.ok(body.themes.skewer > 0 && body.themes['mate-patterns'] > 0);
+    assert.ok(body.themes.defense > 0 && body.themes.special > 0);
     assert.equal(body.themes.all, 50_000);
   });
 

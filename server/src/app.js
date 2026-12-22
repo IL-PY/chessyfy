@@ -19,6 +19,13 @@ const ALLOWED_THEMES = new Set([
   'opening',
   'attack',
   'defender',
+  'skewer',
+  'trapped',
+  'intermezzo',
+  'discovered-check',
+  'defense',
+  'mate-patterns',
+  'special',
 ]);
 const ALLOWED_LEVELS = new Set(['easy', 'medium', 'hard', 'expert', 'mix']);
 

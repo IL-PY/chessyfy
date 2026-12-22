@@ -1,5 +1,7 @@
 import type { PieceShapeId } from './pieceShapes';
 
+export type PieceShape = PieceShapeId | 'chesscom';
+
 export interface PiecePalette {
   fill: string;
   fill2: string;
@@ -13,13 +15,13 @@ export interface PiecePalette {
 export interface PieceSet {
   id: string;
   /** Geometry family: each set is a distinct form, not just a recolour. */
-  shape: PieceShapeId;
+  shape: PieceShape;
   name: string;
   note: string;
   light: PiecePalette;
   dark: PiecePalette;
   /** Visual filter applied to the piece SVG. */
-  effect: 'soft' | 'glow' | 'classic' | 'glass' | 'flat' | 'outline' | 'pixel';
+  effect: 'soft' | 'glow' | 'classic' | 'glass' | 'flat' | 'outline' | 'pixel' | 'chesscom';
   strokeWidth: number;
 }
 
@@ -29,26 +31,26 @@ const rimDark = 'rgba(255, 255, 255, 0.34)';
 export const PIECE_SETS: PieceSet[] = [
   {
     id: 'neo',
-    shape: 'neo',
-    name: 'Нео',
-    note: 'Чистый контур и мягкие тени в духе Chess.com',
-    effect: 'soft',
-    strokeWidth: 3.4,
+    shape: 'chesscom',
+    name: 'Chess.com',
+    note: 'Оригинальный набор Neo — один в один как на Chess.com',
+    effect: 'chesscom',
+    strokeWidth: 0,
     light: {
-      fill: '#f2f0ea',
+      fill: '#f8f8f8',
       fill2: '#ffffff',
-      shade: '#c7c3b8',
-      stroke: '#4a4a4a',
-      accent: '#b9b5a9',
-      rim: rimLight,
+      shade: '#d3d3d3',
+      stroke: '#464646',
+      accent: '#8a8a8a',
+      rim: 'transparent',
     },
     dark: {
-      fill: '#4a4a4a',
-      fill2: '#666666',
-      shade: '#2b2b2b',
-      stroke: '#1b1b1b',
-      accent: '#8e8e8e',
-      rim: 'rgba(255, 255, 255, 0.16)',
+      fill: '#565352',
+      fill2: '#787575',
+      shade: '#262626',
+      stroke: '#262626',
+      accent: '#787575',
+      rim: 'transparent',
     },
   },
   {

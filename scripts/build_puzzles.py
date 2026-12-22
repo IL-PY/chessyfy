@@ -6,7 +6,7 @@ Usage:
 
 Outputs:
     server/data/puzzles.json          50 000 puzzles for the Railway API
-    frontend/public/data/puzzles-lite.json  ~900 puzzles used as an offline fallback
+    frontend/public/data/puzzles-lite.json  ~1500 puzzles used as an offline fallback
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ SERVER_OUT = ROOT / "server" / "data" / "puzzles.json"
 LITE_OUT = ROOT / "frontend" / "public" / "data" / "puzzles-lite.json"
 
 TARGET_TOTAL = 50_000
-TARGET_LITE = 900
+TARGET_LITE = 1500
 GROUP_QUOTA = 700
-LITE_GROUP_QUOTA = 45
+LITE_GROUP_QUOTA = 60
 
 # Keep in sync with frontend/src/data/puzzleThemes.ts
 THEME_GROUPS: dict[str, set[str]] = {
@@ -60,6 +60,16 @@ THEME_GROUPS: dict[str, set[str]] = {
         "capturingDefender", "removingTheDefender", "trappedPiece",
         "hangingPiece", "interference", "clearance", "intermezzo",
     },
+    "skewer": {"skewer"},
+    "trapped": {"trappedPiece", "hangingPiece"},
+    "intermezzo": {"intermezzo"},
+    "discovered-check": {"discoveredCheck"},
+    "defense": {"defensiveMove"},
+    "mate-patterns": {
+        "operaMate", "pillsburysMate", "epauletteMate", "arabianMate",
+        "anastasiaMate", "bodenMate", "cornerMate", "hookMate", "swallowstailMate",
+    },
+    "special": {"enPassant", "castling", "underPromotion"},
 }
 
 MIN_RATING = 600
